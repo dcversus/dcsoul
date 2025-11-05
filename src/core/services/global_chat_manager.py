@@ -347,7 +347,7 @@ class GlobalChatManager:
             return ChatHealth.HEALTHY.value
 
         # Count health statuses
-        health_counts = defaultdict(int)
+        health_counts: Dict[str, int] = defaultdict(int)
         for status in self.chat_status.values():
             health_counts[status.health_status.value] += 1
 

@@ -10,6 +10,8 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List
 
+from sqlalchemy import text
+
 from src.core.models.friend import Friendship, FriendshipStatus
 from src.core.services.database import AsyncSessionLocal
 
@@ -155,7 +157,7 @@ class FriendService:
             async with AsyncSessionLocal() as session:
                 # Query friendships where user is either user_id or friend_id
                 friendships = await session.execute(
-                    """
+                    text("""
                     SELECT DISTINCT
                         CASE
                             WHEN user_id = :uid THEN friend_id
@@ -167,7 +169,7 @@ class FriendService:
                     WHERE (user_id = :uid OR friend_id = :uid)
                     AND status = 'active'
                     ORDER BY created_at DESC
-                    """,
+                    """),
                     {"uid": user_id},
                 )
 
@@ -201,13 +203,13 @@ class FriendService:
             async with AsyncSessionLocal() as session:
                 # Find and delete friendship
                 await session.execute(
-                    """
+                    text("""
                     DELETE FROM friendships
                     WHERE (
                         (user_id = :uid AND friend_id = :fid) OR
                         (user_id = :fid AND friend_id = :uid)
                     ) AND status = 'active'
-                    """,
+                    """),
                     {"uid": user_id, "fid": friend_id},
                 )
                 await session.commit()
@@ -268,14 +270,14 @@ class FriendService:
         try:
             async with AsyncSessionLocal() as session:
                 result = await session.execute(
-                    """
+                    text("""
                     SELECT 1 FROM friendships
                     WHERE (
                         (user_id = :uid AND friend_id = :fid) OR
                         (user_id = :fid AND friend_id = :uid)
                     ) AND status = 'active'
                     LIMIT 1
-                    """,
+                    """),
                     {"uid": user_id, "fid": friend_id},
                 )
                 return result.fetchone() is not None

@@ -64,7 +64,7 @@ class ToolExecutor:
     def _get_telegram_tools(self):
         """Get or create TelegramTools instance lazily."""
         if self.telegram_tools is None and self.bot is not None:
-            from core.tools.telegram_tools import TelegramTools
+            from src.core.tools.telegram_tools import TelegramTools
 
             self.telegram_tools = TelegramTools(self.session, self.bot, self)
         return self.telegram_tools
@@ -156,10 +156,12 @@ class ToolExecutor:
 
         # Special tools that use ToolService
         if tool_name == "web_search":
-            return await self._execute_web_search_enhanced(arguments, user_id, chat_id)
+            return await self._execute_web_search_enhanced(
+                arguments, user_id, chat_id or 0
+            )
         elif tool_name == "curl_request":
             return await self._execute_curl_request_enhanced(
-                arguments, user_id, chat_id
+                arguments, user_id, chat_id or 0
             )
         elif tool_name == "add_allowed_url":
             return await self._execute_add_allowed_url(arguments, user_id)
@@ -282,7 +284,7 @@ class ToolExecutor:
         # Get category IDs from category names
         from sqlalchemy import select
 
-        from core.models.memory import Category
+        from src.core.models.memory import Category
 
         category_ids = []
         if categories:
@@ -335,7 +337,7 @@ class ToolExecutor:
         # Get category IDs if categories specified
         from sqlalchemy import select
 
-        from core.models.memory import Category
+        from src.core.models.memory import Category
 
         category_ids = None
         if categories:

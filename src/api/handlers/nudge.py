@@ -2,7 +2,7 @@
 Nudge endpoint handler for agent-to-user communication.
 
 Provides POST /nudge endpoint that:
-1. Validates authentication (API key, admin ID, or NUDGE_SECRET)
+1. Validates authentication (API key, admin ID, or MASTER_API_KEY)
 2. Validates request payload
 3. Sends message directly or via LLM pipeline to Telegram users
 4. Returns response or error
@@ -10,7 +10,8 @@ Provides POST /nudge endpoint that:
 Authentication (supports multiple methods):
 1. API Key: X-API-Key header or api_key query parameter
 2. Admin ID: X-Admin-ID header or admin_id query parameter
-3. NUDGE_SECRET: Authorization: Bearer <NUDGE_SECRET> (legacy)
+3. MASTER_API_KEY: Authorization: Bearer <MASTER_API_KEY> (master key)
+4. NUDGE_SECRET: Authorization: Bearer <NUDGE_SECRET> (backward compatibility)
 """
 
 import os
@@ -38,7 +39,8 @@ async def nudge_handler(request: web.Request) -> web.Response:
     Authentication (supports multiple methods):
     1. API Key: X-API-Key header or api_key query parameter (user-specific)
     2. Admin ID: X-Admin-ID header or admin_id query parameter (admin-specific)
-    3. NUDGE_SECRET: Authorization: Bearer <NUDGE_SECRET> (master key)
+    3. MASTER_API_KEY: Authorization: Bearer <MASTER_API_KEY> (master key)
+    4. NUDGE_SECRET: Authorization: Bearer <NUDGE_SECRET> (backward compatibility)
 
     Request Body (JSON):
         {
@@ -55,7 +57,7 @@ async def nudge_handler(request: web.Request) -> web.Response:
     """
     # 1. Validate unified authentication
     unified_auth = get_unified_auth()
-    nudge_secret = os.getenv("NUDGE_SECRET")
+    master_key = os.getenv("MASTER_API_KEY") or os.getenv("NUDGE_SECRET")
 
     # Extract headers and query params
     headers = dict(request.headers)
@@ -65,8 +67,8 @@ async def nudge_handler(request: web.Request) -> web.Response:
     is_auth, user_id, auth_method = await unified_auth.authenticate_request(
         headers=headers,
         query_params=query_params,
-        allow_nudge_secret=True,
-        nudge_secret=nudge_secret,
+        allow_master_key=True,
+        master_key=master_key,
     )
 
     if not is_auth:
@@ -74,7 +76,7 @@ async def nudge_handler(request: web.Request) -> web.Response:
             {
                 "status": "error",
                 "error": "Invalid or missing authentication",
-                "message": "Provide API key, admin ID, or NUDGE_SECRET",
+                "message": "Provide API key, admin ID, or MASTER_API_KEY",
             },
             status=401,
         )

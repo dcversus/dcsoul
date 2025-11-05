@@ -31,11 +31,12 @@ from src.core.models.user import User
 
 # Initialize LangSmith if API key is available
 try:
-    from langsmith import Client as LangSmithClient
+    from langsmith import Client as LangSmithClient  # type: ignore
 
     LANGSMITH_AVAILABLE = True
 except ImportError:
     LANGSMITH_AVAILABLE = False
+    LangSmithClient = None  # type: ignore
 
 
 @dataclass

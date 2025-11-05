@@ -63,6 +63,7 @@ dcmaidbot/
 - PostgreSQL with pgvector extension
 - Telegram Bot Token
 - OpenAI API Key
+- Redis (optional, for caching)
 
 ### Local Development
 
@@ -100,12 +101,26 @@ dcmaidbot/
    # TEST_MODEL=gpt-4o-mini
    # DEFAULT_MODEL=gpt-4o-mini
    # COMPLEX_MODEL=gpt-4o
+   # Optional: Redis for caching (improves performance)
+   REDIS_URL=redis://localhost:6379/0
    ```
 
-5. **Run the bot:**
+5. **(Optional) Set up Redis for caching:**
+   ```bash
+   # With Docker (recommended)
+   docker run -d -p 6379:6379 --name dcmaidbot-redis redis:alpine
+
+   # Or install locally
+   # macOS: brew install redis && brew services start redis
+   # Ubuntu: sudo apt-get install redis-server && sudo systemctl start redis
+   ```
+
+6. **Run the bot:**
    ```bash
    python bot.py
    ```
+
+**Note**: Redis is optional but recommended for better performance. The bot will work without Redis but will be slower as it won't benefit from caching.
 
 ## Docker Deployment
 

@@ -20,10 +20,9 @@ from sqlalchemy import (
 from sqlalchemy import (
     Enum as SQLEnum,
 )
-from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 
-Base = declarative_base()
+from src.core.services.database import Base
 
 
 class FriendshipStatus(Enum):
@@ -43,7 +42,7 @@ class Friendship(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, nullable=False, comment="User who initiated friendship")
     friend_id = Column(Integer, nullable=False, comment="User who received friendship")
-    status = Column(
+    status: Column[FriendshipStatus] = Column(
         SQLEnum(FriendshipStatus),
         nullable=False,
         default=FriendshipStatus.PENDING,
@@ -96,17 +95,29 @@ class Friendship(Base):
     @property
     def is_active(self) -> bool:
         """Check if friendship is active."""
-        return self.status == "active"
+        # Convert to enum value for comparison
+        current_status = self.status
+        if hasattr(current_status, "value"):
+            return current_status.value == FriendshipStatus.ACCEPTED.value
+        return False
 
     @property
     def is_pending(self) -> bool:
         """Check if friendship is pending."""
-        return self.status == "pending"
+        # Convert to enum value for comparison
+        current_status = self.status
+        if hasattr(current_status, "value"):
+            return current_status.value == FriendshipStatus.PENDING.value
+        return False
 
     @property
     def is_blocked(self) -> bool:
         """Check if friendship is blocked."""
-        return self.status == "blocked"
+        # Convert to enum value for comparison
+        current_status = self.status
+        if hasattr(current_status, "value"):
+            return current_status.value == FriendshipStatus.BLOCKED.value
+        return False
 
 
 class FriendRequest(Base):

@@ -2,18 +2,20 @@
 
 SIMPLE RULES:
 1. Check if migrations are up to date
-2. If not up to date: FAIL with clear error message
-3. Tell user exactly what to run
-4. NO AUTO-MIGRATION - it's dangerous!
+2. If PostgreSQL and not production: AUTO-MIGRATE
+3. If SQLite or production: FAIL with clear error message
+4. Tell user exactly what to run
 
 Works everywhere:
-- ✅ Local development
-- ✅ Staging
-- ✅ Production
+- ✅ Local development (PostgreSQL: auto-migrate, SQLite: manual)
+- ✅ Staging (PostgreSQL: auto-migrate)
+- ✅ Production (PostgreSQL: manual for safety)
 """
 
 import logging
+import os
 import sys
+from subprocess import run
 
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
@@ -21,6 +23,41 @@ from alembic.script import ScriptDirectory
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 logger = logging.getLogger(__name__)
+
+
+def should_auto_migrate() -> bool:
+    """
+    Determine if we should auto-migrate based on database type and environment.
+
+    Returns:
+        True if we should auto-migrate (PostgreSQL and not production)
+        False if manual migration is required (SQLite or production)
+    """
+    # Check database type from DATABASE_URL
+    database_url = os.getenv("DATABASE_URL", "")
+
+    # Don't auto-migrate SQLite
+    if "sqlite" in database_url.lower():
+        return False
+
+    # Don't auto-migrate in production (check BASE_URL or environment)
+    base_url = os.getenv("BASE_URL", "")
+    env = os.getenv("ENV", "").lower()
+
+    # Production indicators
+    if (
+        base_url
+        and "example.com" not in base_url
+        and "localhost" not in base_url
+        and "127.0.0.1" not in base_url
+    ) or env in ("prod", "production"):
+        return False
+
+    # Auto-migrate for PostgreSQL in development/staging
+    if "postgresql" in database_url.lower() or "postgres" in database_url.lower():
+        return True
+
+    return False
 
 
 async def check_migrations(engine: AsyncEngine) -> bool:
@@ -58,27 +95,64 @@ async def check_migrations(engine: AsyncEngine) -> bool:
             logger.info(f"✅ Database migrations up to date: {current_rev}")
             return True
 
-        # Database needs migration - FAIL with clear error
-        logger.error("=" * 80)
-        logger.error("❌ DATABASE MIGRATION REQUIRED")
-        logger.error("=" * 80)
-        logger.error(f"Current database revision: {current_rev}")
-        logger.error(f"Latest migration revision: {head_rev}")
-        logger.error("")
-        logger.error("Please run migrations before starting the bot:")
-        logger.error("")
-        logger.error("    alembic upgrade head")
-        logger.error("")
-        logger.error("Or in Kubernetes:")
-        logger.error("")
-        logger.error(
-            "    kubectl exec -n <namespace> <pod-name> -- alembic upgrade head"
-        )
-        logger.error("")
-        logger.error("=" * 80)
+        # Database needs migration
+        if should_auto_migrate():
+            # Auto-migrate for PostgreSQL in non-production
+            logger.info("🔄 Auto-migrating database (PostgreSQL detected)...")
+            logger.info(f"Current: {current_rev} → Latest: {head_rev}")
 
-        # Exit immediately to prevent bot from starting with wrong schema
-        sys.exit(1)
+            # Run alembic upgrade
+            try:
+                result = run(
+                    ["alembic", "upgrade", "head"],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                if result.returncode == 0:
+                    logger.info("✅ Auto-migration completed successfully!")
+                    return True
+                else:
+                    logger.error(f"❌ Auto-migration failed: {result.stderr}")
+                    logger.error("Please run migrations manually:")
+                    logger.error("    alembic upgrade head")
+                    sys.exit(1)
+            except Exception as e:
+                logger.error(f"❌ Auto-migration failed: {e}")
+                logger.error("Please run migrations manually:")
+                logger.error("    alembic upgrade head")
+                sys.exit(1)
+        else:
+            # Manual migration required for SQLite or production
+            logger.error("=" * 80)
+            logger.error("❌ DATABASE MIGRATION REQUIRED")
+            logger.error("=" * 80)
+            logger.error(f"Current database revision: {current_rev}")
+            logger.error(f"Latest migration revision: {head_rev}")
+            logger.error("")
+
+            # Provide specific instructions based on database type
+            database_url = os.getenv("DATABASE_URL", "")
+            if "sqlite" in database_url.lower():
+                logger.error("SQLite detected - manual migration required:")
+                logger.error("    alembic upgrade head")
+            else:
+                logger.error(
+                    "Production environment detected - manual migration required:"
+                )
+                logger.error("    alembic upgrade head")
+                logger.error("")
+                logger.error("Or in Kubernetes:")
+                logger.error("")
+                logger.error(
+                    "    kubectl exec -n <namespace> <pod-name> -- alembic upgrade head"
+                )
+
+            logger.error("")
+            logger.error("=" * 80)
+
+            # Exit immediately to prevent bot from starting with wrong schema
+            sys.exit(1)
 
     except FileNotFoundError:
         logger.warning("⚠️  alembic.ini not found - skipping migration check")
@@ -91,5 +165,5 @@ async def check_migrations(engine: AsyncEngine) -> bool:
         sys.exit(1)
 
 
-# No other functions needed - keep it simple!
-__all__ = ["check_migrations"]
+# Export functions
+__all__ = ["check_migrations", "should_auto_migrate"]

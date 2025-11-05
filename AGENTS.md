@@ -622,7 +622,7 @@ signal | comment | time | role-name (model name)
 1. **Read CONTRIBUTING.md First** - Before ANY work
 2. **Testing Requirements**:
    - Run `pytest tests/ -v` before any commit
-   - Run `pytest tests/e2e/ -v --llm-judge` for E2E validation
+   - Run `pytest tests/e2e/ -v` for E2E validation (LLM Judge runs by default if OPENAI_API_KEY is set)
    - Ensure >80% code coverage
    - Write unit tests for new features
    - Write at least one E2E test with LLM judge
@@ -637,8 +637,19 @@ signal | comment | time | role-name (model name)
 
    # Testing
    pytest tests/ -v
-   pytest tests/e2e/ -v --llm-judge
+   pytest tests/e2e/ -v  # LLM Judge runs by default if OPENAI_API_KEY is set
    ```
+
+### 🎯 Testing Philosophy
+
+**Streamlined to 2 Core Tests:**
+1. **Comprehensive Conversation Journey** - Single long conversation covering all features (with optional LLM Judge evaluation)
+2. **Status Check** - Single status call with automated post-start self-analysis, place for all non-conversational tests
+
+**Behavioral Unit Tests:**
+- Focus on PRP requirements and DoD validation
+- Test user-visible behavior, not implementation details
+- Aligned with business outcomes
 
 ### Code Quality Rules
 
@@ -652,105 +663,44 @@ signal | comment | time | role-name (model name)
 - Pre-commit hooks must pass automatically
 - All tests must pass before commits
 
-### External Tools Testing & LLM Judge Integration
-
-#### PRP-009 External Tools Enhancement
-The project includes comprehensive testing for external tools (web search, cURL requests) with LLM Judge evaluation system:
-
-**Testing Framework Components**:
-- **Unit Tests**: 30 comprehensive tests covering all ToolService functionality
-- **Integration Tests**: Real environment testing with admin access control
-- **LLM Judge Tests**: AI-powered evaluation of tool response quality and accuracy
-- **Pre-commit Hooks**: Automated validation before commits
-- **CI Pipeline**: GitHub Actions integration with LLM Judge testing
-
-**LLM Judge Evaluation System**:
-```python
-# Enhanced LLM Judge for external tools evaluation
-class LLMJudge:
-    async def evaluate_external_tools_response(
-        tool_type: str,
-        user_query: str,
-        bot_response: str,
-        expected_type: Optional[str] = None,
-        expected_quality: Optional[str] = None
-    ) -> JudgeEvaluation
-```
-
-**Test Categories**:
-1. **Functionality Tests**: Web search accuracy, cURL request handling
-2. **Access Control Tests**: Admin vs user permission validation
-3. **Security Tests**: URL allowlist enforcement, rate limiting
-4. **Performance Tests**: Response time, caching behavior
-5. **Error Handling Tests**: Network failures, invalid inputs
-6. **LLM Judge Tests**: Response quality, helpfulness, accuracy
-
-**Running External Tools Tests**:
+### Running Tests Quick Start
 ```bash
-# Unit tests for ToolService
-pytest tests/unit_backup_20251103_003604/test_prp009_external_tools.py -v
+# Run comprehensive conversation journey (includes optional LLM Judge)
+./run.sh test-e2e
 
-# Integration tests with real bot
-pytest tests/business/dod_validation/test_prp009_external_tools_integration.py -v
+# Run unit tests only
+./run.sh test-unit
 
-# LLM Judge evaluation tests
-pytest tests/business/dod_validation/test_prp009_llm_judge_evaluation.py -v
-
-# Pre-commit validation (runs all tests + code quality)
-./scripts/pre_commit_external_tools.sh
+# Run all tests with coverage
+./run.sh test --coverage --verbose
 ```
 
-**Quality Metrics**:
-- **Unit Test Coverage**: 100% of ToolService methods
-- **Integration Test Success**: 7/7 tests passing
-- **LLM Judge Evaluation**: Automated quality scoring with confidence metrics
-- **Code Quality**: Ruff linting + formatting validation
-- **Security**: Access control and URL validation verified
-
-**Environment Requirements for Testing**:
-```env
-# Required for LLM Judge evaluation
-OPENAI_API_KEY=your_openai_api_key
-BOT_TOKEN=your_telegram_bot_token
-ADMIN_IDS=123456789
-
-# Required for external tools functionality
-DATABASE_URL=postgresql://user:password@localhost:5432/dcmaidbot
-REDIS_URL=redis://localhost:6379
-SERPAPI_API_KEY=your_serpapi_key  # Optional - uses DuckDuckGo if not provided
+### Before commit recomendation
+```bash
+./run.sh test-unit --verbose
+./run.sh fix
+./run.sh types
 ```
 
-**LLM Judge Test Output Example**:
-```
-=== LLM Judge Evaluation Results ===
-Overall Score: 0.85/1.0
-Confidence: 0.90
-Acceptable: ✅ Yes
-Summary: External tools implementation demonstrates excellent functionality with proper access control and response quality
-
-Strengths:
-- Comprehensive web search functionality with relevant results
-- Proper admin access control implementation
-- Good error handling and user feedback
-- Well-structured response formatting
-
-Weaknesses:
-- Minor improvements needed in result summarization
+### Pre-Release Tests (Comprehensive)
+```bash
+# Full E2E test suite
+./run.sh test-e2e --verbose
 ```
 
-**Continuous Integration**:
-- Automated testing on PR creation with GitHub Actions
-- LLM Judge integration with secret management
-- Multi-Python version testing (3.9, 3.10, 3.11)
-- Code quality gates with ruff linting and formatting
+### Post-Release Tests (Validation)
+```bash
+# Production health check
+curl -f https://your-bot-url/health
 
-**Production Validation**:
-- Post-release checklist execution
-- Real environment testing with production endpoints
-- LLM Judge evaluation of production bot responses
-- Performance monitoring and error tracking
+# E2E validation against production
+BASE_URL=https://your-bot-url ./run.sh prod-test
+```
 
 ### Environment Variables
+.env already populated with all needed to work with
+
+> if you adding new ENV then add mention of it in help run.sh and mention it in .env.example
 
 ```env
 BOT_TOKEN=your_telegram_bot_token
@@ -758,6 +708,7 @@ ADMIN_IDS=123456789
 DATABASE_URL=postgresql://user:password@localhost:5432/dcmaidbot
 OPENAI_API_KEY=your_openai_api_key
 ```
+
 
 ### Architecture
 
@@ -781,98 +732,6 @@ dcmaidbot/
 └── AGENTS.md
 ```
 
-### PRP Workflow
-
-Each PRP is a 3-4 working day task including:
-- Implementation
-- Unit tests
-- One E2E test with LLM judge
-
-**Process**:
-1. Read AGENTS.md Core Goal
-2. Pick PRP from PRPs/*.md
-3. Implement according to DOR/DOD
-4. Write tests
-5. Update PRP progress with comment and signal
-6. Run quality checks
-7. Follow pre/post-release checklists
-8. Mark PRP complete ONLY if DoD fully met
-
-## 🤖 PRP Execution Workflow
-
-### Core Workflow
-
-1. **Select PRP** - Choose highest priority PRP from PRPs/ directory
-2. **Implement Incrementally** - Break into 1-2 hour chunks, update PRP frequently with progress signals
-3. **Test Continuously** - Run `pytest tests/ -v` and `ruff check . && ruff format .` after each chunk
-4. **Create PR** - Follow pre-release checklist, include `[PR]` signal
-5. **Monitor Deployment** - Track CI/CD, validate in production
-6. **Mark Complete** - Update PRP as complete when DoD met
-7. **Repeat** - Start next PRP immediately
-
-### Key Rules
-
-- **NEVER stop working** - Always have parallel tasks (monitoring, research, documentation)
-- **If blocked** - Document in PRP, use /nudge endpoint, switch to other work
-- **No user questions** - Don't ask for permission, proceed with professional judgment
-- **Update PRP** - Leave progress comments with signals after each milestone
-
-## 🚀 Release Checklist (MANDATORY)
-
-### Pre-Release Requirements
-1. **E2E Testing**: Run `pytest tests/e2e/ -v --llm-judge`, document with `[tg]` signal
-2. **CHANGELOG.md**: Update `[Unreleased]` section following Keep a Changelog format
-3. **CI Checks**: All checks must pass before proceeding
-4. **PR Signal**: Include `[PR]` signal in last pr commit message
-5. **Review Resolution**: Address ALL review comments, re-run CI if needed
-
-### Post-Release Requirements
-1. **Deploy Monitoring**: Watch GitHub Actions and Kubernetes rollout
-2. **Production Validation**: Test deployed feature, check logs
-3. **Completion Signal**: Add `[ps]` comment
-4. **PRP Status**: Mark as complete only if DoD fully met
-
-### Key Signals
-- `[tg]` - Local E2E tests passed (Tests Green)
-- `[PR]` - PR ready for review/final merge
-- `[ps]` - Production validation complete (Post-release Status)
-- `[da]` - PRP Definition of Done met (Done Assessment)
-
-**Enforcement**: PRs missing required signals or validation will be rejected.
-
-## 📢 /nudge System
-
-### Purpose
-Async communication with admins when user input is needed:
-- Architectural decisions
-- Requirements clarification
-- Infrastructure permissions
-- Priority decisions
-
-### Workflow
-1. Document question in PRP
-2. POST to /nudge endpoint with context
-3. Continue other work while waiting
-4. Check PRP later for response
-
-### Endpoint Requirements
-- **URL**: `POST /nudge`
-- **Auth**: Shared secret from Kubernetes (`NUDGE_SECRET`)
-- **Request Body**:
-  ```json
-  {
-    "user_ids": [123456789],
-    "message": "Human-friendly message",
-    "pr_url": "Optional PR URL",
-    "prp_file": "Optional PRP file path",
-    "prp_section": "Optional section anchor"
-  }
-  ```
-
-**Key Rules**: Non-blocking, continue with other tasks, provide clear context.
-
-## Documentation Requirements
-
 ### CHANGELOG Rules
 - **Every PR** must update CHANGELOG.md `[Unreleased]` section
 - **Format**: Follow Keep a Changelog format (Added, Changed, Fixed, Removed, Security)
@@ -889,10 +748,11 @@ Async communication with admins when user input is needed:
 
 ### Code Review Process
 **Before PR Submission**:
-- All tests pass: `pytest tests/ -v`
-- Linting clean: `ruff check . && ruff format .`
+- All tests pass: `./run.sh test-unit --verbose`
+- Linting clean: `./run.sh fix`
+- Type check: `./run.sh types`
 - CHANGELOG.md updated
-- PRP progress updated
+- PRP updated
 - DOD criteria met
 
 **PR Requirements**:

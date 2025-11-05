@@ -11,7 +11,7 @@ from sqlalchemy.orm import declarative_base
 # Database configuration - PostgreSQL only
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql+asyncpg://dcmaidbot:password@localhost:5432/dcmaidbot_test",
+    "postgresql+psycopg://dcmaidbot:password@localhost:5432/dcmaidbot_test",
 )
 
 # Create async engine

@@ -9,7 +9,7 @@ import json
 import logging
 import shutil
 from pathlib import Path
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from src.core.services.token_service import TokenService
 
@@ -123,8 +123,8 @@ class DomikService:
             except UnicodeDecodeError:
                 # Try binary read for non-text files
                 with open(file_path_obj, "rb") as f:
-                    content = f.read()
-                content = f"[Binary file - {len(content)} bytes]"
+                    binary_content = f.read()
+                content = f"[Binary file - {len(binary_content)} bytes]"
 
             logger.info(f"File read successfully: {file_path} (admin: {admin_id})")
 
@@ -205,7 +205,7 @@ class DomikService:
             }
 
     async def list_directory(
-        self, dir_path: str = "", admin_id: int = None
+        self, dir_path: str = "", admin_id: Optional[int] = None
     ) -> Dict[str, Any]:
         """List files and directories in the sandbox."""
         try:
@@ -213,6 +213,12 @@ class DomikService:
             if not dir_path:
                 target_path = self.sandbox_base_path
             else:
+                if admin_id is None:
+                    return {
+                        "success": False,
+                        "error": "Admin ID required for directory listing",
+                        "message": "Directory path validation requires admin authentication",
+                    }
                 is_valid, validated_path_or_error = await self.validate_file_path(
                     dir_path, admin_id
                 )
@@ -268,7 +274,9 @@ class DomikService:
                         )
 
                 # Sort items: directories first, then files, both alphabetically
-                items.sort(key=lambda x: (x["type"] != "directory", x["name"].lower()))
+                items.sort(
+                    key=lambda x: (x["type"] != "directory", str(x["name"]).lower())
+                )
 
             except PermissionError:
                 return {

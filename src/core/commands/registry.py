@@ -140,7 +140,7 @@ class CommandRegistry:
         commands = cls.get_commands_for_user(user_id)
 
         # Group by category
-        categories = {}
+        categories: dict[str, list[dict[str, Any]]] = {}
         for cmd in commands:
             cat = cmd["category"]
             if cat not in categories:

@@ -38,10 +38,18 @@ class MigrationManager:
         self.alembic_cfg.set_main_option("sqlalchemy.url", self.database_url)
 
         # Convert async URL to sync for migrations
-        if self.database_url.startswith("postgresql+asyncpg://"):
+        if self.database_url.startswith("postgresql+psycopg://"):
+            sync_url = self.database_url.replace(
+                "postgresql+psycopg://", "postgresql://"
+            )
+            self.alembic_cfg.set_main_option("sqlalchemy.url", sync_url)
+        elif self.database_url.startswith("postgresql+asyncpg://"):
             sync_url = self.database_url.replace(
                 "postgresql+asyncpg://", "postgresql://"
             )
+            self.alembic_cfg.set_main_option("sqlalchemy.url", sync_url)
+        elif self.database_url.startswith("sqlite+aiosqlite://"):
+            sync_url = self.database_url.replace("sqlite+aiosqlite://", "sqlite://")
             self.alembic_cfg.set_main_option("sqlalchemy.url", sync_url)
 
     async def create_backup(self, backup_name: Optional[str] = None) -> str:

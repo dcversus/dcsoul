@@ -31,6 +31,7 @@ COVERAGE=false
 VERBOSE=false
 EXTRA_ARGS=""  # Initialize extra arguments
 CLEAN_TEST_DB=true  # Always clean test DB after tests
+LLM_JUDGE=true  # LLM Judge runs by default
 
 # Helper functions
 log_info() {
@@ -75,9 +76,7 @@ check_environment() {
             fi
             ;;
         "test-e2e")
-            if [ -z "$OPENAI_API_KEY" ]; then
-                log_warning "OPENAI_API_KEY not set, will skip LLM judge steps"
-            fi
+            # No special check needed - handled by run_tests function
             ;;
     esac
 
@@ -87,8 +86,14 @@ check_environment() {
     fi
 
     # Show what's disabled
-    if [ -z "$OPENAI_API_KEY" ]; then
-        log_warning "LLM Judge features disabled (OPENAI_API_KEY not set)"
+    if [ -n "$OPENAI_API_KEY" ]; then
+        log_info "LLM Judge features enabled (OPENAI_API_KEY is set)"
+    elif [ "$JUDGE_DISABLED" = "true" ]; then
+        log_info "LLM Judge features disabled (JUDGE_DISABLED=true)"
+    else
+        log_warning "LLM Judge tests will be skipped (OPENAI_API_KEY not set)"
+        log_info "  Set OPENAI_API_KEY to enable LLM Judge evaluation"
+        log_info "  Or set JUDGE_DISABLED=true to hide this warning"
     fi
 
     if [ -z "$BOT_TOKEN" ]; then
@@ -161,7 +166,8 @@ show_help() {
     echo -e "  DATABASE_URL              ${GRAY}Database connection string${NC}"
     echo -e "  BASE_URL                  ${GRAY}Webhook base URL (production)${NC}"
     echo -e "  WEBHOOK_URL               ${GRAY}Webhook path (default: /webhook)${NC}"
-    echo -e "  OPENAI_API_KEY            ${GRAY}OpenAI API key for LLM features${NC}"
+    echo -e "  OPENAI_API_KEY            ${GRAY}OpenAI API key for LLM features (required for LLM Judge)${NC}"
+    echo -e "  JUDGE_DISABLED            ${GRAY}Disable LLM Judge tests${NC}"
     echo -e "  BOT_TOKEN                 ${GRAY}Telegram bot token${NC}"
     echo -e "  ADMIN_IDS                 ${GRAY}Comma-separated admin IDs${NC}"
     echo -e "  NUDGE_SECRET              ${GRAY}Webhook secret for /nudge endpoint${NC}"
@@ -266,11 +272,23 @@ run_tests() {
         pytest_cmd="$pytest_cmd --cov=src --cov-report=html --cov-report=term-missing"
     fi
 
-    # Handle OPENAI_API_KEY for LLM judge features
-    # Note: --llm-judge is not a valid pytest option, LLM judge runs automatically when OPENAI_API_KEY is set
-    if [ -z "$OPENAI_API_KEY" ]; then
-        log_warning "LLM Judge features disabled (OPENAI_API_KEY not set)"
+    # Handle LLM Judge features
+    if [ "$JUDGE_DISABLED" = "true" ]; then
+        # LLM Judge explicitly disabled via environment variable
+        log_warning "LLM Judge tests disabled (JUDGE_DISABLED=true)"
         log_info "Tests requiring LLM judge will be skipped automatically via pytest markers"
+    elif [ -n "$OPENAI_API_KEY" ]; then
+        # OPENAI_API_KEY is available - run LLM Judge tests
+        # Ensure test_results directory exists
+        mkdir -p test_results
+        log_info "LLM Judge evaluation enabled - results will be saved to test_results/"
+        # Export OPENAI_API_KEY for this session
+        export OPENAI_API_KEY="$OPENAI_API_KEY"
+    else
+        # OPENAI_API_KEY not set - skip LLM Judge tests with warning
+        log_warning "OPENAI_API_KEY not set - LLM Judge tests will be skipped"
+        log_info "Set OPENAI_API_KEY environment variable to enable LLM Judge evaluation"
+        log_info "Or set JUDGE_DISABLED=true to hide this warning"
     fi
 
     case $test_type in
@@ -280,29 +298,26 @@ run_tests() {
             $pytest_cmd tests/ -m "not manual" --ignore=tests/business/production_validation
             ;;
         "unit")
-            log_info "Running unit and integration tests..."
-            # Check if unit/integration directories exist, otherwise run business tests
-            if [ -d "tests/unit" ] || [ -d "tests/integration" ]; then
-                if [ -d "tests/unit" ]; then
-                    $pytest_cmd tests/unit/
-                fi
-                if [ -d "tests/integration" ]; then
-                    $pytest_cmd tests/integration/
-                fi
+            log_info "Running unit tests..."
+            # Run unit tests if directory exists
+            if [ -d "tests/unit" ]; then
+                $pytest_cmd tests/unit/
             else
-                log_info "No dedicated unit/integration test directories found, running business validation tests..."
-                $pytest_cmd tests/business/ -m "not slow and not manual"
+                log_info "No unit tests found - tests/unit/ directory does not exist"
             fi
             ;;
         "e2e")
             log_info "Running end-to-end tests..."
             # Run e2e tests with proper environment setup
-            if [ -n "$OPENAI_API_KEY" ]; then
-                log_info "OPENAI_API_KEY detected - LLM Judge evaluation enabled"
+            if [ "$LLM_JUDGE" = true ] || [ -n "$OPENAI_API_KEY" ]; then
+                log_info "LLM Judge evaluation enabled for e2e tests"
+                # Run all e2e tests including LLM judge ones
+                $pytest_cmd tests/e2e/ -m "not manual"
             else
-                log_warning "OPENAI_API_KEY not set - tests requiring LLM Judge will be skipped"
+                log_warning "LLM Judge not enabled - skipping LLM judge tests"
+                # Run e2e tests but skip those that require LLM judge
+                $pytest_cmd tests/e2e/ -m "not manual and not requires_openai"
             fi
-            $pytest_cmd tests/e2e/ -m "not manual"
             ;;
         *)
             # Check if it's a specific test file
@@ -426,8 +441,13 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             DB_PATH="$2"
-            # Set DATABASE_URL immediately to override default
+            # Set DATABASE_URL immediately to override default and env
             DATABASE_URL="sqlite+aiosqlite:///$DB_PATH"
+            export DATABASE_URL
+            # Also override TEST_DATABASE_URL for tests
+            TEST_DATABASE_URL="sqlite+aiosqlite:///$DB_PATH"
+            export TEST_DATABASE_URL
+            log_info "Database override: $DATABASE_URL"
             shift 2
             ;;
         --coverage)
@@ -442,7 +462,7 @@ while [[ $# -gt 0 ]]; do
             EXTRA_ARGS="$EXTRA_ARGS --verbose"
             shift
             ;;
-        -h|--help)
+            -h|--help)
             show_help
             exit 0
             ;;

@@ -116,7 +116,7 @@ class TokenService:
             .where(AdminToken.created_by == admin_id)
             .order_by(AdminToken.created_at.desc())
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def cleanup_expired_tokens(self) -> int:
         """Delete expired tokens older than 7 days."""
@@ -126,14 +126,13 @@ class TokenService:
             from sqlalchemy import delete
 
             result = await self.session.execute(
-                delete(AdminToken).where(
-                    AdminToken.expires_at < cutoff_date,
-                    not AdminToken.is_active,
-                )
+                delete(AdminToken)
+                .where(AdminToken.expires_at < cutoff_date)
+                .where(not AdminToken.is_active)
             )
 
             await self.session.commit()
-            return result.rowcount
+            return result.rowcount if hasattr(result, "rowcount") else 0
 
         except Exception as e:
             logger.error(f"Error cleaning up expired tokens: {e}", exc_info=True)

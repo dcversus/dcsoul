@@ -120,7 +120,7 @@ class StatusService:
             dict: Redis connection status and basic stats
         """
         try:
-            from core.services.redis_service import redis_service
+            from src.core.services.redis_storage_service import redis_service
 
             if redis_service.redis:
                 # Test Redis connection
@@ -158,7 +158,7 @@ class StatusService:
 
         # Add crypto thoughts if available
         try:
-            from core.services.redis_service import redis_service
+            from src.core.services.redis_storage_service import redis_service
 
             if redis_service.redis:
                 crypto_status_key = "crypto:status:latest"
@@ -541,7 +541,7 @@ class StatusService:
         """
         try:
             # Try to get thoughts from Redis cache if available
-            from core.services.redis_service import redis_service
+            from src.core.services.redis_storage_service import redis_service
 
             if redis_service.redis:
                 thoughts_key = f"system:thoughts:{hours}h"
@@ -606,12 +606,12 @@ class StatusService:
         self_check_thoughts = [t for t in thoughts if t.thought_type == "self_check"]
 
         # Impact analysis
-        impact_counts = {}
+        impact_counts: dict[str, int] = {}
         for thought in thoughts:
             impact_counts[thought.impact] = impact_counts.get(thought.impact, 0) + 1
 
         # Category analysis
-        category_counts = {}
+        category_counts: dict[str, int] = {}
         for thought in thoughts:
             category_counts[thought.category] = (
                 category_counts.get(thought.category, 0) + 1

@@ -15,7 +15,6 @@ from aiogram.types import (
     KeyboardButton,
     ReplyKeyboardMarkup,
 )
-from utils.markdown_renderer import MarkdownRenderer, Platform
 
 from src.core.services.event_service import ApiKeyService, EventService
 from src.core.services.nudge_token_service import NudgeTokenService
@@ -36,7 +35,6 @@ class TelegramTools:
         self.api_key_service = ApiKeyService(session)
         self.nudge_token_service = NudgeTokenService(session)
         self.rpg_service = RPGService(session)
-        self.markdown_renderer = MarkdownRenderer(Platform.TELEGRAM)
 
     async def send_telegram_message(
         self,
@@ -54,13 +52,8 @@ class TelegramTools:
             if reply_markup:
                 keyboard = self._build_keyboard(reply_markup)
 
-            # Apply markdown rendering if requested and not already HTML
+            # Apply simple text formatting (no markdown renderer available)
             formatted_text = text
-            if use_markdown_renderer and parse_mode != "HTML":
-                formatted_text = self.markdown_renderer.parse_and_render_markdown(text)
-            elif use_markdown_renderer and parse_mode == "HTML":
-                # If parse_mode is HTML but we want markdown, we still render but keep HTML
-                formatted_text = self.markdown_renderer.parse_and_render_markdown(text)
 
             message = await self.bot.send_message(
                 chat_id=chat_id,
@@ -99,9 +92,7 @@ class TelegramTools:
 
             # Add title
             if title:
-                message_parts.append(
-                    self.markdown_renderer.render_heading(title, 1, "info")
-                )
+                message_parts.append(f"<b>{title}</b>")
 
             # Add main content
             if content:
@@ -111,21 +102,17 @@ class TelegramTools:
             if sections:
                 for section in sections:
                     message_parts.append("")
-                    message_parts.append(
-                        self.markdown_renderer.render_heading(section, 2, "info")
-                    )
+                    message_parts.append(f"<b>{section}</b>")
 
             # Add status line
             if status:
                 message_parts.append("")
-                message_parts.append(
-                    self.markdown_renderer.format_status_line(status, status)
-                )
+                message_parts.append(f"<i>Status: {status}</i>")
 
             # Add separator
             if include_separator:
                 message_parts.append("")
-                message_parts.append(self.markdown_renderer.format_separator())
+                message_parts.append("─" * 20)
 
             # Join all parts
             full_message = "\n".join(message_parts)
@@ -135,7 +122,7 @@ class TelegramTools:
                 chat_id=user_id,
                 text=full_message,
                 parse_mode="HTML",
-                use_markdown_renderer=True,
+                use_markdown_renderer=False,
                 disable_web_page_preview=True,
             )
 
@@ -153,28 +140,33 @@ class TelegramTools:
         user_id: int,
         version: str,
         sections: dict[str, list[str]],
-        title: str = None,
+        title: Optional[str] = None,
     ) -> dict[str, Any]:
         """Send a formatted changelog to a specific user."""
         try:
-            # Create changelog using the markdown renderer
-            changelog = self.markdown_renderer.render_changelog_entry(
-                version, sections, title
-            )
-
-            # Add a nice header
-            header_emoji = self.markdown_renderer.get_next_emoji(["🎉", "🚀", "⭐"])
+            # Create simple changelog
             if not title:
                 title = f"Update Release {version}"
 
-            full_message = f"{header_emoji} {title}\n\n{changelog}"
+            changelog_parts = [f"🚀 <b>{title}</b>"]
+
+            if sections:
+                for section_name, section_items in sections.items():
+                    changelog_parts.append(f"\n<b>{section_name}:</b>")
+                    if isinstance(section_items, list):
+                        for item in section_items:
+                            changelog_parts.append(f"• {item}")
+                    else:
+                        changelog_parts.append(f"• {section_items}")
+
+            full_message = "\n".join(changelog_parts)
 
             # Send the changelog
             return await self.send_telegram_message(
                 chat_id=user_id,
                 text=full_message,
                 parse_mode="HTML",
-                use_markdown_renderer=True,
+                use_markdown_renderer=False,
                 disable_web_page_preview=True,
             )
 
@@ -201,11 +193,9 @@ class TelegramTools:
             else:
                 message = status
 
-            # Format with markdown if emoji is requested
+            # Format with emoji if requested
             if include_emoji:
-                formatted_message = self.markdown_renderer.format_status_line(
-                    message, status
-                )
+                formatted_message = f"📋 <i>{message}</i>"
             else:
                 formatted_message = message
 
@@ -259,7 +249,7 @@ class TelegramTools:
             if current_row:
                 keyboard_rows.append(current_row)
 
-            inline_keyboard = InlineKeyboardMarkup(inline_rows=keyboard_rows)
+            inline_keyboard = InlineKeyboardMarkup(inline_keyboard=keyboard_rows)
 
             return {
                 "success": True,
@@ -835,7 +825,7 @@ class TelegramTools:
         try:
             if "inline_keyboard" in keyboard_data:
                 return InlineKeyboardMarkup(
-                    inline_rows=keyboard_data["inline_keyboard"]
+                    inline_keyboard=keyboard_data["inline_keyboard"]
                 )
             return None
         except Exception as e:
@@ -884,12 +874,21 @@ class TelegramTools:
                 reply_markup=keyboard,
             )
 
-            return {
-                "success": True,
-                "message_id": message.message_id,
-                "text": message.text,
-                "message": "Message edited successfully",
-            }
+            # Handle the case where edit_message_text returns a bool or Message
+            if isinstance(message, bool):
+                return {
+                    "success": True,
+                    "message_id": message_id,
+                    "text": text,
+                    "message": "Message edited successfully",
+                }
+            else:
+                return {
+                    "success": True,
+                    "message_id": message.message_id,
+                    "text": message.text,
+                    "message": "Message edited successfully",
+                }
 
         except Exception as e:
             logger.error(f"Error editing message: {e}", exc_info=True)

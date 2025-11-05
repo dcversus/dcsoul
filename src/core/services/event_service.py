@@ -90,7 +90,7 @@ class EventService:
         query = query.order_by(Event.created_at.desc()).limit(limit).offset(offset)
 
         result = await self.session.execute(query)
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def get_unread_events(
         self, limit: int = 100, event_types: Optional[list[str]] = None
@@ -104,7 +104,7 @@ class EventService:
         query = query.order_by(Event.created_at.asc()).limit(limit)
 
         result = await self.session.execute(query)
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def update_event_status(
         self, event_id: str, status: str, error_message: Optional[str] = None
@@ -124,7 +124,7 @@ class EventService:
             )
 
             await self.session.commit()
-            return result.rowcount > 0
+            return (result.rowcount if hasattr(result, "rowcount") else 0) > 0
 
         except Exception as e:
             logger.error(f"Error updating event status: {e}", exc_info=True)
@@ -146,7 +146,7 @@ class EventService:
             )
 
             await self.session.commit()
-            return result.rowcount
+            return result.rowcount if hasattr(result, "rowcount") else 0
 
         except Exception as e:
             logger.error(f"Error marking events as read: {e}", exc_info=True)
@@ -163,7 +163,7 @@ class EventService:
             )
 
             await self.session.commit()
-            return result.rowcount
+            return result.rowcount if hasattr(result, "rowcount") else 0
 
         except Exception as e:
             logger.error(f"Error deleting old events: {e}", exc_info=True)
@@ -183,7 +183,7 @@ class EventService:
                 query = query.where(Event.user_id == user_id)
 
             result = await self.session.execute(query)
-            events = result.scalars().all()
+            events = list(result.scalars().all())
 
             # Calculate statistics
             stats = {
@@ -198,13 +198,17 @@ class EventService:
 
             # Event type breakdown
             for event in events:
-                event_type = event.event_type
+                event_type = str(event.event_type)
                 if event_type not in stats["event_types"]:
                     stats["event_types"][event_type] = 0
                 stats["event_types"][event_type] += 1
 
                 # Daily breakdown
-                date_key = event.created_at.strftime("%Y-%m-%d")
+                date_key = (
+                    event.created_at.strftime("%Y-%m-%d")
+                    if event.created_at
+                    else "unknown"
+                )
                 if date_key not in stats["daily_breakdown"]:
                     stats["daily_breakdown"][date_key] = 0
                 stats["daily_breakdown"][date_key] += 1
@@ -252,7 +256,7 @@ class EventService:
             base_query = base_query.order_by(Event.created_at.desc()).limit(limit)
 
             result = await self.session.execute(base_query)
-            return result.scalars().all()
+            return list(result.scalars().all())
 
         except Exception as e:
             logger.error(f"Error searching events: {e}", exc_info=True)
@@ -269,7 +273,7 @@ class EventService:
             .order_by(Event.created_at.desc())
             .limit(limit)
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
 
 class ApiKeyService:
@@ -323,7 +327,7 @@ class ApiKeyService:
             .where(ApiKey.created_by == created_by)
             .order_by(ApiKey.created_at.desc())
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def deactivate_api_key(self, api_key_id: int) -> bool:
         """Deactivate an API key."""
@@ -335,7 +339,7 @@ class ApiKeyService:
             )
 
             await self.session.commit()
-            return result.rowcount > 0
+            return (result.rowcount if hasattr(result, "rowcount") else 0) > 0
 
         except Exception as e:
             logger.error(f"Error deactivating API key: {e}", exc_info=True)

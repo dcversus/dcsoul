@@ -7,6 +7,7 @@ without going through Telegram's webhook/polling system.
 Authentication: Supports multiple methods:
 - API Key (X-API-Key header or api_key query param)
 - Admin ID (X-Admin-ID header or admin_id query param)
+- MASTER_API_KEY (Authorization: Bearer <MASTER_API_KEY> - master key)
 - NUDGE_SECRET (Authorization: Bearer <NUDGE_SECRET> - for backward compatibility)
 """
 
@@ -47,11 +48,12 @@ async def call_handler(request: web.Request) -> web.Response:
     Authentication (supports multiple methods):
     1. API Key: X-API-Key header or api_key query parameter (user-specific)
     2. Admin ID: X-Admin-ID header or admin_id query parameter (admin-specific)
-    3. NUDGE_SECRET: Authorization: Bearer <NUDGE_SECRET> (master key)
+    3. MASTER_API_KEY: Authorization: Bearer <MASTER_API_KEY> (master key)
+    4. NUDGE_SECRET: Authorization: Bearer <NUDGE_SECRET> (backward compatibility)
     """
     # Check unified authentication
     unified_auth = get_unified_auth()
-    nudge_secret = os.getenv("NUDGE_SECRET")
+    master_key = os.getenv("MASTER_API_KEY") or os.getenv("NUDGE_SECRET")
 
     # Extract headers and query params
     headers = dict(request.headers)
@@ -61,15 +63,15 @@ async def call_handler(request: web.Request) -> web.Response:
     is_auth, auth_user_id, auth_method = await unified_auth.authenticate_request(
         headers=headers,
         query_params=query_params,
-        allow_nudge_secret=True,
-        nudge_secret=nudge_secret,
+        allow_master_key=True,
+        master_key=master_key,
     )
 
     if not is_auth:
         return web.json_response(
             {
                 "error": "Invalid or missing authentication",
-                "message": "Provide API key, admin ID, or NUDGE_SECRET",
+                "message": "Provide API key, admin ID, or MASTER_API_KEY",
             },
             status=401,
         )
@@ -276,7 +278,6 @@ async def handle_command(command: str, user_id: int, is_admin: bool) -> str:
                 admin_ids = [
                     int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()
                 ]
-                is_admin_user = user_id in admin_ids
 
                 return (
                     f"<b>💭 My Current Mood</b>\n\n"
@@ -324,7 +325,7 @@ async def handle_command(command: str, user_id: int, is_admin: bool) -> str:
                     # Search memories
                     query = " ".join(parts[2:])
                     memories = await memory_service.search_memories(
-                        user_id=None,  # Admin can search all
+                        user_id=user_id,  # Use current user ID
                         query=query,
                         limit=10,
                     )
@@ -353,7 +354,7 @@ async def handle_command(command: str, user_id: int, is_admin: bool) -> str:
                 else:
                     # List recent memories (search with empty query to get all)
                     memories = await memory_service.search_memories(
-                        user_id=None,  # Admin can see all
+                        user_id=user_id,  # Use current user ID
                         query="",
                         limit=10,
                     )
@@ -562,8 +563,8 @@ async def handle_message(message: str, user_id: int, is_admin: bool) -> str:
                 try:
                     created_memory = await memory_service.create_memory(
                         full_content=memory_data["full_content"],
-                        simple_content=memory_data.get("simple_content"),
-                        categories=memory_data.get("categories", []),
+                        simple_content=memory_data.get("simple_content") or "",
+                        category_ids=memory_data.get("categories", []),
                         created_by=memory_data["created_by"],
                         importance=memory_data["importance"],
                         emotion_valence=memory_data["emotion_valence"],

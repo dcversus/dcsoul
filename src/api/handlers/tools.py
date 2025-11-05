@@ -23,7 +23,7 @@ router = Router()
 async def handle_web_search(message: Message, state: FSMContext):
     """Handle web search command."""
     # Extract search query
-    query = message.text.replace("/web_search", "").strip()
+    query = (message.text or "").replace("/web_search", "").strip()
 
     if not query:
         await message.reply(
@@ -35,7 +35,7 @@ async def handle_web_search(message: Message, state: FSMContext):
 
     try:
         # Check if user is admin (web search requires admin access)
-        user_id = message.from_user.id
+        user_id = message.from_user.id if message.from_user else 0
         is_admin_user = await is_admin(user_id)
 
         if not is_admin_user:
@@ -45,50 +45,55 @@ async def handle_web_search(message: Message, state: FSMContext):
             return
 
         # Initialize tool service and perform search
-        tool_service = ToolService()
+        from src.core.services.database import AsyncSessionLocal
 
-        await message.reply(f"🔍 **Searching for:** `{query}`...")
+        async with AsyncSessionLocal() as session:
+            tool_service = ToolService(session)
 
-        # Perform web search
-        results = await tool_service.web_search(query, user_id)
+            await message.reply(f"🔍 **Searching for:** `{query}`...")
 
-        if results and results.get("success"):
-            # Format search results
-            response_text = f"🔍 **Search Results for:** `{query}`\n\n"
+            # Perform web search
+            results = await tool_service.web_search(query, user_id)
 
-            for i, result in enumerate(results.get("results", [])[:5], 1):
-                title = result.get("title", "No title")
-                url = result.get("url", "")
-                snippet = result.get("snippet", "No description")
+            if results and results.get("success"):
+                # Format search results
+                response_text = f"🔍 **Search Results for:** `{query}`\n\n"
 
-                response_text += f"**{i}. {title}**\n"
-                response_text += f"🔗 {url}\n"
-                response_text += f"📝 {snippet}\n\n"
+                for i, result in enumerate(results.get("results", [])[:5], 1):
+                    title = result.get("title", "No title")
+                    url = result.get("url", "")
+                    snippet = result.get("snippet", "No description")
 
-            if not results.get("results"):
-                response_text += "❌ No results found.\n"
+                    response_text += f"**{i}. {title}**\n"
+                    response_text += f"🔗 {url}\n"
+                    response_text += f"📝 {snippet}\n\n"
 
-            response_text += f"\n⚡ Powered by: {results.get('engine', 'DuckDuckGo')}"
+                if not results.get("results"):
+                    response_text += "❌ No results found.\n"
 
-            # Split if message is too long
-            if len(response_text) > 4000:
-                parts = [
-                    response_text[i : i + 4000]
-                    for i in range(0, len(response_text), 4000)
-                ]
-                for part in parts:
-                    await message.reply(part)
+                response_text += (
+                    f"\n⚡ Powered by: {results.get('engine', 'DuckDuckGo')}"
+                )
+
+                # Split if message is too long
+                if len(response_text) > 4000:
+                    parts = [
+                        response_text[i : i + 4000]
+                        for i in range(0, len(response_text), 4000)
+                    ]
+                    for part in parts:
+                        await message.reply(part)
+                else:
+                    await message.reply(response_text)
             else:
-                await message.reply(response_text)
-        else:
-            error_msg = (
-                results.get("error", "Unknown error occurred")
-                if results
-                else "Search service unavailable"
-            )
-            await message.reply(
-                f"❌ **Search Failed**\n\nError: {error_msg}\n\nPlease try again later."
-            )
+                error_msg = (
+                    results.get("error", "Unknown error occurred")
+                    if results
+                    else "Search service unavailable"
+                )
+                await message.reply(
+                    f"❌ **Search Failed**\n\nError: {error_msg}\n\nPlease try again later."
+                )
 
     except Exception as e:
         logger.error(f"Error in web search command: {e}")
@@ -103,7 +108,7 @@ async def handle_web_search(message: Message, state: FSMContext):
 async def handle_curl_request(message: Message, state: FSMContext):
     """Handle cURL-like request command."""
     # Extract URL
-    command_parts = message.text.split()
+    command_parts = (message.text or "").split()
     if len(command_parts) < 2:
         await message.reply(
             "🌐 **cURL Request**\n\n"
@@ -113,7 +118,7 @@ async def handle_curl_request(message: Message, state: FSMContext):
         return
 
     url = command_parts[1]
-    user_id = message.from_user.id
+    user_id = message.from_user.id if message.from_user else 0
 
     try:
         # Check if user is admin
@@ -127,41 +132,44 @@ async def handle_curl_request(message: Message, state: FSMContext):
             return
 
         # Initialize tool service and make request
-        tool_service = ToolService()
+        from src.core.services.database import AsyncSessionLocal
 
-        await message.reply(f"🌐 **Requesting:** `{url}`...")
+        async with AsyncSessionLocal() as session:
+            tool_service = ToolService(session)
 
-        # Make HTTP request
-        result = await tool_service.curl_request(url, user_id)
+            await message.reply(f"🌐 **Requesting:** `{url}`...")
 
-        if result and result.get("success"):
-            # Format response
-            status_code = result.get("status_code", 0)
-            content = result.get("content", "")
-            content_type = result.get("content_type", "unknown")
+            # Make HTTP request
+            result = await tool_service.curl_request(str(url), str(user_id))
 
-            response_text = "🌐 **cURL Response**\n\n"
-            response_text += f"📊 **Status:** {status_code}\n"
-            response_text += f"📄 **Content-Type:** {content_type}\n\n"
+            if result and result.get("success"):
+                # Format response
+                status_code = result.get("status_code", 0)
+                content = result.get("content", "")
+                content_type = result.get("content_type", "unknown")
 
-            # Truncate content if too long
-            if len(content) > 3500:
-                content = content[:3500] + "... (truncated)"
+                response_text = "🌐 **cURL Response**\n\n"
+                response_text += f"📊 **Status:** {status_code}\n"
+                response_text += f"📄 **Content-Type:** {content_type}\n\n"
 
-            response_text += f"📝 **Content:**\n```\n{content}\n```"
+                # Truncate content if too long
+                if len(content) > 3500:
+                    content = content[:3500] + "... (truncated)"
 
-            await message.reply(response_text)
-        else:
-            error_msg = (
-                result.get("error", "Unknown error occurred")
-                if result
-                else "Request failed"
-            )
-            await message.reply(
-                f"❌ **Request Failed**\n\n"
-                f"Error: {error_msg}\n\n"
-                "Please check the URL and try again."
-            )
+                response_text += f"📝 **Content:**\n```\n{content}\n```"
+
+                await message.reply(response_text)
+            else:
+                error_msg = (
+                    result.get("error", "Unknown error occurred")
+                    if result
+                    else "Request failed"
+                )
+                await message.reply(
+                    f"❌ **Request Failed**\n\n"
+                    f"Error: {error_msg}\n\n"
+                    "Please check the URL and try again."
+                )
 
     except Exception as e:
         logger.error(f"Error in curl command: {e}")

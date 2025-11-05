@@ -23,7 +23,7 @@ async def handle_generate_world(message: Message, state: FSMContext):
     """Handle world generation command."""
     try:
         # Parse world size from command
-        command_parts = message.text.split()
+        command_parts = (message.text or "").split()
         width = 10
         height = 10
 
@@ -87,7 +87,7 @@ async def handle_world_info(message: Message, state: FSMContext):
     """Handle world info command."""
     try:
         # Parse world ID from command
-        command_parts = message.text.split()
+        command_parts = (message.text or "").split()
         if len(command_parts) < 2:
             await message.reply(
                 "ℹ️ **World Info**\n\n"

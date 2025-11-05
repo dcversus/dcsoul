@@ -10,7 +10,7 @@ import logging
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -76,8 +76,8 @@ class MetricsService:
             port: Port for HTTP server
         """
         self.port = port
-        self.server = None
-        self.server_thread = None
+        self.server: Optional[HTTPServer] = None
+        self.server_thread: Optional[Thread] = None
         self.running = False
 
         # Counters
@@ -91,8 +91,8 @@ class MetricsService:
         self.last_command_time = 0
 
         # Labels
-        self.command_types = {}
-        self.user_activity = {}
+        self.command_types: dict[str, int] = {}
+        self.user_activity: dict[str, int] = {}
 
     async def start(self) -> None:
         """Start the HTTP server for metrics."""

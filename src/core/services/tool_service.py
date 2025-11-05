@@ -111,7 +111,7 @@ class ToolService:
     async def _serpapi_search(self, query: str, num_results: int) -> Dict[str, Any]:
         """Search using SerpAPI (paid, better results)."""
         try:
-            from serpapi import GoogleSearch
+            from serpapi import GoogleSearch  # type: ignore
 
             search = GoogleSearch(
                 {"q": query, "api_key": self.serpapi_key, "num": num_results}
@@ -165,7 +165,7 @@ class ToolService:
             # Try fallback method
             try:
                 return await self._duckduckgo_fallback(query, num_results)
-            except:
+            except Exception:
                 return {"success": False, "error": f"Web search failed: {str(e)}"}
 
     async def _duckduckgo_fallback(
@@ -573,7 +573,7 @@ Return a clear summary."""
             result = await self.session.execute(stmt)
             await self.session.commit()
 
-            deleted_count = result.rowcount
+            deleted_count = result.rowcount if hasattr(result, "rowcount") else 0
             logger.info(f"Cleaned up {deleted_count} old tool execution records")
             return deleted_count
 

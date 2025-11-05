@@ -145,10 +145,10 @@ class PerformanceService:
             pool = self.db_engine.pool
             pool_stats = (
                 {
-                    "pool_size": pool.size(),
-                    "checked_in": pool.checkedin(),
-                    "checked_out": pool.checkedout(),
-                    "overflow": pool.overflow(),
+                    "pool_size": getattr(pool, "size", lambda: 0)(),
+                    "checked_in": getattr(pool, "checkedin", lambda: 0)(),
+                    "checked_out": getattr(pool, "checkedout", lambda: 0)(),
+                    "overflow": getattr(pool, "overflow", lambda: 0)(),
                 }
                 if pool
                 else {}

@@ -76,7 +76,7 @@ class NudgeTokenService:
             return None
 
         # Update usage statistics
-        await self.update_token_usage(nudge_token.id)
+        await self.update_token_usage(int(nudge_token.id))
 
         return nudge_token
 
@@ -103,7 +103,7 @@ class NudgeTokenService:
             .where(NudgeToken.created_by == created_by)
             .order_by(NudgeToken.created_at.desc())
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def deactivate_nudge_token(self, token_id: int) -> bool:
         """Deactivate a nudge token."""
@@ -115,7 +115,7 @@ class NudgeTokenService:
             )
 
             await self.session.commit()
-            return result.rowcount > 0
+            return (result.rowcount if hasattr(result, "rowcount") else 0) > 0
 
         except Exception as e:
             logger.error(f"Error deactivating nudge token: {e}", exc_info=True)
@@ -150,7 +150,7 @@ class NudgeTokenService:
             )
 
             await self.session.commit()
-            return result.rowcount
+            return result.rowcount if hasattr(result, "rowcount") else 0
 
         except Exception as e:
             logger.error(f"Error deleting old nudge tokens: {e}", exc_info=True)

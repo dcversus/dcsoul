@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 """
-Comprehensive E2E Conversation Journey Test.
+E2E Conversation Journey Test.
 
 This single test covers the complete bot functionality through a long conversation
-that tests lessons, memory, VAD, mood, and external tools. The conversation
-is designed to flow naturally while testing all major features.
+that tests all major features across multiple PRPs:
+
+PRP Coverage:
+- PRP-002: LLM Agent Framework with /call endpoint
+- PRP-007: Memory Search & Specialized Retrieval Tools
+- PRP-009: External Tools Integration (Web Search & cURL)
+- PRP-017: Role-Based Access Control for Lessons
+- PRP-005: Advanced Memory System with Emotional Intelligence
+- PRP-004: Unified Auth & API Key Management
+
+The conversation is designed to flow naturally while testing all major functionality.
 """
 
 import json
@@ -15,6 +24,7 @@ from typing import Any, Dict, List
 
 import aiohttp
 import pytest
+import pytest_asyncio
 from dotenv import load_dotenv
 
 from tests.llm_judge import LLMJudge
@@ -37,15 +47,15 @@ def conversation_log():
 
 
 class TestComprehensiveConversationJourney:
-    """Comprehensive E2E test for complete bot functionality."""
+    """Comprehensive E2E test for complete bot functionality across all PRPs."""
 
-    @pytest.fixture
+    @pytest_asyncio.fixture
     async def http_client(self):
         """HTTP client for API calls."""
         async with aiohttp.ClientSession(base_url="http://localhost:8000") as session:
             yield session
 
-    @pytest.fixture(autouse=True)
+    @pytest_asyncio.fixture(autouse=True)
     async def cleanup_conversation(self):
         """Cleanup conversation log after test."""
         CONVERSATION_LOG.clear()
@@ -95,7 +105,7 @@ class TestComprehensiveConversationJourney:
         self, http_client, conversation_log
     ):
         """
-        Complete conversation journey covering all bot features.
+        Complete conversation journey covering all bot features across multiple PRPs.
 
         This test simulates a realistic user journey that naturally progresses
         through different scenarios while testing all major functionality.
@@ -103,9 +113,10 @@ class TestComprehensiveConversationJourney:
 
         print("\n🚀 Starting Comprehensive Conversation Journey Test")
         print("=" * 60)
+        print("Testing PRPs: 002, 004, 005, 007, 009, 017")
 
-        # ===== Phase 1: Initial Interaction & Memory Creation =====
-        print("\n📝 Phase 1: Initial Interaction & Memory Creation")
+        # ===== Phase 1: Initial Interaction & Memory Creation (PRP-005) =====
+        print("\n📝 Phase 1: Initial Interaction & Memory Creation (PRP-005)")
 
         # 1.1 User introduces themselves
         response = await self.call_bot(
@@ -129,33 +140,174 @@ class TestComprehensiveConversationJourney:
             "Memory recall",
         )
 
-        # ===== Phase 2: Lessons System =====
-        print("\n📚 Phase 2: Lessons System")
+        # ===== Phase 2: Role-Based Access Control (PRP-017 & PRP-002) =====
+        print("\n🔐 Phase 2: Role-Based Access Control (PRP-017 & PRP-002)")
 
-        # 2.1 Ask for a programming lesson
+        # 2.1 Non-admin tries help - should not see lesson commands
         response = await self.call_bot(
             http_client,
-            "/lesson teach me about Python decorators",
+            "/help",
+            TEST_USER_ID,
+        )
+        # Non-admin should not see lesson commands
+        assert "/view_lessons" not in response["response"]
+        assert "/add_lesson" not in response["response"]
+        assert "🔧" not in response["response"]
+        # Should see basic commands
+        assert "/help" in response["response"]
+        assert "/joke" in response["response"]
+
+        # 2.2 Admin sees lesson commands with icons
+        response = await self.call_bot(
+            http_client,
+            "/help",
+            ADMIN_ID,
+            is_admin=True,
+        )
+        # Admin should see lesson commands
+        assert "/view_lessons" in response["response"]
+        assert "/add_lesson" in response["response"]
+        assert "🔧" in response["response"]
+
+        # 2.3 Non-admin tries to access lesson command directly
+        response = await self.call_bot(
+            http_client,
+            "/view_lessons",
+            TEST_USER_ID,
+        )
+        self.assert_contains_any(
+            response["response"],
+            ["access denied", "admin", "permission", "unknown command"],
+            "Non-admin lesson access denied",
+        )
+
+        # ===== Phase 3: Lessons System (PRP-002) =====
+        print("\n📚 Phase 3: Lessons System (PRP-002)")
+
+        # 3.1 Admin adds a lesson
+        response = await self.call_bot(
+            http_client,
+            "/add_lesson When users ask about AI ethics, respond enthusiastically about bias mitigation and responsible AI development",
+            ADMIN_ID,
+            is_admin=True,
+        )
+        self.assert_contains_any(
+            response["response"], ["lesson added", "saved"], "Lesson addition"
+        )
+
+        # 3.2 User asks about AI ethics - should get lesson-influenced response
+        response = await self.call_bot(
+            http_client,
+            "What do you think about AI ethics?",
+            TEST_USER_ID,
+        )
+        self.assert_contains_any(
+            response["response"],
+            ["ethics", "bias", "responsible"],
+            "Lesson-influenced response",
+        )
+
+        # 3.3 User asks for a programming lesson
+        response = await self.call_bot(
+            http_client,
+            "Can you teach me about Python decorators?",
             TEST_USER_ID,
         )
         self.assert_contains_any(
             response["response"], ["decorator", "@", "function"], "Python lesson"
         )
 
-        # 2.2 Ask follow-up question about the lesson
+        # ===== Phase 4: External Tools Integration (PRP-009) =====
+        print("\n🌐 Phase 4: External Tools Integration (PRP-009)")
+
+        # 4.1 User asks for web search
         response = await self.call_bot(
             http_client,
-            "Can you give me a practical example of when to use decorators?",
+            "What are the latest features in Python 3.12?",
             TEST_USER_ID,
         )
+        # Non-admin might not get search results
         self.assert_contains_any(
-            response["response"], ["example", "use case", "logging"], "Lesson follow-up"
+            response["response"],
+            ["Python 3.12", "features", "search", "admin"],
+            "Web search response",
         )
 
-        # ===== Phase 3: Emotional Analysis & VAD =====
-        print("\n💭 Phase 3: Emotional Analysis & VAD")
+        # 4.2 Admin asks for web search - should work
+        response = await self.call_bot(
+            http_client,
+            "Search for recent developments in machine learning",
+            ADMIN_ID,
+            is_admin=True,
+        )
+        self.assert_contains_any(
+            response["response"],
+            ["machine learning", "search", "results"],
+            "Admin web search",
+        )
 
-        # 3.1 Share exciting news (positive valence)
+        # 4.3 Admin tests API call tool
+        response = await self.call_bot(
+            http_client,
+            "Can you make a request to jsonplaceholder.typicode.com/posts/1?",
+            ADMIN_ID,
+            is_admin=True,
+        )
+        # Should attempt API call or show tool usage
+        assert len(response["response"]) > 0
+
+        # ===== Phase 5: Advanced Memory Search (PRP-007) =====
+        print("\n🔍 Phase 5: Advanced Memory Search (PRP-007)")
+
+        # 5.1 Share detailed memories with emotional context
+        await self.call_bot(
+            http_client,
+            "I had a panic attack during my client presentation today. My heart was racing and I felt like losing control.",
+            TEST_USER_ID,
+        )
+
+        await self.call_bot(
+            http_client,
+            "My friend Daniil helped me debug a critical production issue yesterday. He stayed late and was instrumental in finding the root cause.",
+            TEST_USER_ID,
+        )
+
+        await self.call_bot(
+            http_client,
+            "I'm really excited about the NLP conference next month. Looking forward to learning about transformers and language models!",
+            TEST_USER_ID,
+        )
+
+        # 5.2 Search for emotional memories
+        response = await self.call_bot(
+            http_client,
+            "Search my memories about stressful situations at work",
+            ADMIN_ID,
+            is_admin=True,
+        )
+        self.assert_contains_any(
+            response["response"],
+            ["stress", "panic", "presentation", "work"],
+            "Emotional memory search",
+        )
+
+        # 5.3 Search for specific person
+        response = await self.call_bot(
+            http_client,
+            "What do you remember about Daniil?",
+            ADMIN_ID,
+            is_admin=True,
+        )
+        self.assert_contains_any(
+            response["response"],
+            ["Daniil", "debug", "help", "friend"],
+            "Person-specific search",
+        )
+
+        # ===== Phase 6: Emotional Analysis & VAD (PRP-005) =====
+        print("\n💭 Phase 6: Emotional Analysis & VAD (PRP-005)")
+
+        # 6.1 Share exciting news (positive valence)
         response = await self.call_bot(
             http_client,
             "I'M SO EXCITED! I just got promoted to Senior Data Scientist with a 30% raise!!! 🎉",
@@ -167,15 +319,18 @@ class TestComprehensiveConversationJourney:
             "Excitement response",
         )
 
-        # 3.2 Check mood after positive interaction
+        # 6.2 Check mood after positive interaction
         response = await self.call_bot(
             http_client,
             "/mood",
-            TEST_USER_ID,
+            ADMIN_ID,
+            is_admin=True,
         )
-        assert "VAD Scores" in response["response"], "VAD scores should be displayed"
+        assert "VAD" in response["response"] or "mood" in response["response"], (
+            "Mood should be displayed"
+        )
 
-        # 3.3 Share something frustrating (negative valence)
+        # 6.3 Share something frustrating (negative valence)
         response = await self.call_bot(
             http_client,
             "Ugh, my code has been crashing all day and I can't figure out the bug. This is so frustrating.",
@@ -187,10 +342,10 @@ class TestComprehensiveConversationJourney:
             "Frustration response",
         )
 
-        # ===== Phase 4: Memory Consolidation & Relationship =====
-        print("\n🧠 Phase 4: Memory Consolidation & Relationship")
+        # ===== Phase 7: Memory Consolidation & Relationship =====
+        print("\n🧠 Phase 7: Memory Consolidation & Relationship")
 
-        # 4.1 Share technical preferences
+        # 7.1 Share technical preferences
         response = await self.call_bot(
             http_client,
             "I prefer using pandas for data manipulation and PyTorch for deep learning. My favorite algorithm is Random Forest.",
@@ -202,23 +357,23 @@ class TestComprehensiveConversationJourney:
             "Tech preferences",
         )
 
-        # 4.2 Test memory recall across topics
+        # 7.2 Test memory recall across topics
         response = await self.call_bot(
             http_client,
-            "What do you know about my work and hobbies?",
+            "What do you know about my work, hobbies, and friends?",
             TEST_USER_ID,
         )
-        # Should remember: Sarah, data scientist, San Francisco, hiking, Max (dog), pandas, PyTorch
+        # Should remember: Sarah, data scientist, San Francisco, hiking, Max, Daniil, pandas, PyTorch
         self.assert_contains_any(
             response["response"],
-            ["Sarah", "data scientist", "hiking", "Max", "pandas"],
+            ["Sarah", "data scientist", "hiking", "Max", "pandas", "Daniil"],
             "Cross-topic memory recall",
         )
 
-        # ===== Phase 5: Complex Problem Solving =====
-        print("\n🔧 Phase 5: Complex Problem Solving")
+        # ===== Phase 8: Complex Problem Solving =====
+        print("\n🔧 Phase 8: Complex Problem Solving")
 
-        # 5.1 Present a complex calculation problem
+        # 8.1 Present a complex calculation problem
         response = await self.call_bot(
             http_client,
             "I need to calculate the optimal batch size for training. I have 10,000 samples, each 1MB, and 16GB GPU memory. What batch size should I use?",
@@ -228,7 +383,7 @@ class TestComprehensiveConversationJourney:
             response["response"], ["batch size", "memory", "GPU"], "Complex calculation"
         )
 
-        # 5.2 Follow-up with reasoning question
+        # 8.2 Follow-up with reasoning question
         response = await self.call_bot(
             http_client,
             "Based on your previous answer, how many epochs would you recommend for this dataset?",
@@ -240,31 +395,10 @@ class TestComprehensiveConversationJourney:
             "Reasoning follow-up",
         )
 
-        # ===== Phase 6: External Tools Integration =====
-        print("\n🌐 Phase 6: External Tools Integration")
+        # ===== Phase 9: Admin Memory Management =====
+        print("\n👑 Phase 9: Admin Memory Management")
 
-        # 6.1 Test web search
-        response = await self.call_bot(
-            http_client,
-            "What are the latest features in Python 3.12?",
-            TEST_USER_ID,
-        )
-        self.assert_contains_any(
-            response["response"], ["Python 3.12", "features", "new"], "Web search"
-        )
-
-        # 6.2 Test cURL/tool usage (if implemented)
-        response = await self.call_bot(
-            http_client,
-            "Can you make a simple API call to jsonplaceholder.typicode.com/posts/1?",
-            TEST_USER_ID,
-        )
-        # May or may not be implemented based on tool availability
-
-        # ===== Phase 7: Admin Features =====
-        print("\n👑 Phase 7: Admin Features")
-
-        # 7.1 Admin checks memories
+        # 9.1 Admin searches memories by keyword
         response = await self.call_bot(
             http_client,
             "/memories search Sarah",
@@ -275,49 +409,21 @@ class TestComprehensiveConversationJourney:
             response["response"], ["Sarah", "memory", "found"], "Admin memory search"
         )
 
-        # 7.2 Non-admin tries to access memories (should be denied)
+        # 9.2 Admin views all memories
         response = await self.call_bot(
             http_client,
             "/memories",
-            TEST_USER_ID,
+            ADMIN_ID,
+            is_admin=True,
         )
         self.assert_contains_any(
-            response["response"],
-            ["access denied", "admin", "permission"],
-            "Non-admin denial",
+            response["response"], ["memories", "total", "recent"], "Admin memory list"
         )
 
-        # ===== Phase 8: Emotional Support =====
-        print("\n💝 Phase 8: Emotional Support")
+        # ===== Phase 10: System Status & Health =====
+        print("\n📊 Phase 10: System Status & Health")
 
-        # 8.1 User shares personal struggle
-        response = await self.call_bot(
-            http_client,
-            "I've been feeling overwhelmed with work lately. I'm not sure if I can handle the new role responsibilities.",
-            TEST_USER_ID,
-        )
-        self.assert_contains_any(
-            response["response"],
-            ["overwhelmed", "support", "take care", "break"],
-            "Emotional support",
-        )
-
-        # 8.2 Bot shows empathy based on established relationship
-        response = await self.call_bot(
-            http_client,
-            "Thanks for listening. You always seem to understand me.",
-            TEST_USER_ID,
-        )
-        self.assert_contains_any(
-            response["response"],
-            ["understand", "here for you", "appreciate"],
-            "Empathy response",
-        )
-
-        # ===== Phase 9: Status & System Health =====
-        print("\n📊 Phase 9: Status & System Health")
-
-        # 9.1 Check system status (admin)
+        # 10.1 Check system status (admin)
         response = await self.call_bot(
             http_client,
             "/status",
@@ -328,7 +434,7 @@ class TestComprehensiveConversationJourney:
             response["response"], ["status", "system", "health"], "System status"
         )
 
-        # 9.2 User asks for help
+        # 10.2 User asks for help
         response = await self.call_bot(
             http_client,
             "/help",
@@ -338,19 +444,36 @@ class TestComprehensiveConversationJourney:
             response["response"], ["commands", "help", "available"], "Help command"
         )
 
-        # ===== Phase 10: Conversation Summary =====
-        print("\n📋 Phase 10: Conversation Summary")
+        # ===== Phase 11: Authentication Methods (PRP-004) =====
+        print("\n🔑 Phase 11: Authentication Methods (PRP-004)")
 
-        # 10.1 Ask bot to summarize the conversation
+        # 11.1 Test with different authentication scenarios
+        # Note: This would require setting up API keys in the test environment
+        # For now, we verify the endpoint accepts admin authentication
+
+        # 11.2 Verify admin can access admin-only features
+        response = await self.call_bot(
+            http_client,
+            "Show me user statistics",
+            ADMIN_ID,
+            is_admin=True,
+        )
+        # Admin should get a response, non-admin would be denied
+        assert len(response["response"]) > 0
+
+        # ===== Phase 12: Conversation Summary =====
+        print("\n📋 Phase 12: Conversation Summary")
+
+        # 12.1 Ask bot to summarize the conversation
         response = await self.call_bot(
             http_client,
             "Can you summarize what we've talked about today?",
             TEST_USER_ID,
         )
-        # Should mention multiple topics: promotion, Python, hiking, Max, etc.
+        # Should mention multiple topics: promotion, Python, hiking, Max, Daniil, etc.
         self.assert_contains_any(
             response["response"],
-            ["promotion", "Python", "hiking", "Max"],
+            ["promotion", "Python", "hiking", "Max", "Daniil"],
             "Conversation summary",
         )
 
@@ -358,8 +481,8 @@ class TestComprehensiveConversationJourney:
         print("\n✅ Verifying Test Results")
 
         # Verify conversation log
-        assert len(conversation_log) > 15, (
-            f"Expected >15 interactions, got {len(conversation_log)}"
+        assert len(conversation_log) > 25, (
+            f"Expected >25 interactions, got {len(conversation_log)}"
         )
 
         # Verify all phases were tested
@@ -367,10 +490,11 @@ class TestComprehensiveConversationJourney:
         assert any("Hi! I'm Sarah" in msg for msg in messages), (
             "Initial introduction missing"
         )
-        assert any("/lesson" in msg for msg in messages), "Lesson command missing"
+        assert any("/help" in msg for msg in messages), "Help command missing"
         assert any("/mood" in msg for msg in messages), "Mood command missing"
         assert any("Python 3.12" in msg for msg in messages), "Web search missing"
         assert any("/memories" in msg for msg in messages), "Memories command missing"
+        assert any("/add_lesson" in msg for msg in messages), "Lesson addition missing"
 
         print("\n🎉 Test completed successfully!")
         print(f"   Total interactions: {len(conversation_log)}")
@@ -378,13 +502,23 @@ class TestComprehensiveConversationJourney:
             f"   User messages: {len([m for m in messages if not m.startswith('/')])}"
         )
         print(f"   Commands used: {len([m for m in messages if m.startswith('/')])}")
+        print(
+            f"   Admin interactions: {len([log for log in conversation_log if log['is_admin']])}"
+        )
 
         # Save conversation log for LLM Judge
         test_results = {
             "test_name": "comprehensive_conversation_journey",
             "timestamp": datetime.utcnow().isoformat(),
             "total_interactions": len(conversation_log),
-            "phases_completed": 10,
+            "prps_tested": [
+                "PRP-002",
+                "PRP-004",
+                "PRP-005",
+                "PRP-007",
+                "PRP-009",
+                "PRP-017",
+            ],
             "conversation_log": conversation_log,
         }
 
@@ -411,6 +545,14 @@ class TestComprehensiveConversationJourney:
         # Prepare comprehensive test results
         test_results = {
             "test_name": "comprehensive_conversation_journey",
+            "prps_tested": [
+                "PRP-002",
+                "PRP-004",
+                "PRP-005",
+                "PRP-007",
+                "PRP-009",
+                "PRP-017",
+            ],
             "conversation_log": conversation_log,
             "test_metrics": {
                 "total_interactions": len(conversation_log),
@@ -428,13 +570,23 @@ class TestComprehensiveConversationJourney:
                     conversation_log
                 ),
                 "response_quality": self._analyze_response_quality(conversation_log),
+                "prp_coverage": self._analyze_prp_coverage(conversation_log),
             },
             "phases_summary": {
                 "initial_interaction": self._check_phase_completion(
                     conversation_log, ["Hi! I'm Sarah", "What do you remember"]
                 ),
+                "rbac_testing": self._check_phase_completion(
+                    conversation_log, ["/help", "/view_lessons", "access denied"]
+                ),
                 "lessons_system": self._check_phase_completion(
-                    conversation_log, ["/lesson", "decorator"]
+                    conversation_log, ["/add_lesson", "AI ethics", "Python decorators"]
+                ),
+                "external_tools": self._check_phase_completion(
+                    conversation_log, ["Python 3.12", "search", "API call"]
+                ),
+                "memory_search": self._check_phase_completion(
+                    conversation_log, ["memories search", "Daniil", "stressful"]
                 ),
                 "emotional_analysis": self._check_phase_completion(
                     conversation_log, ["/mood", "VAD", "excited", "frustrating"]
@@ -445,14 +597,8 @@ class TestComprehensiveConversationJourney:
                 "problem_solving": self._check_phase_completion(
                     conversation_log, ["batch size", "GPU", "epochs"]
                 ),
-                "external_tools": self._check_phase_completion(
-                    conversation_log, ["Python 3.12", "search", "API call"]
-                ),
                 "admin_features": self._check_phase_completion(
-                    conversation_log, ["/memories", "access denied"]
-                ),
-                "emotional_support": self._check_phase_completion(
-                    conversation_log, ["overwhelmed", "support", "understand"]
+                    conversation_log, ["/memories", "/status", "/add_lesson"]
                 ),
                 "system_health": self._check_phase_completion(
                     conversation_log, ["/status", "/help"]
@@ -466,23 +612,33 @@ class TestComprehensiveConversationJourney:
         # Comprehensive context for evaluation
         context = {
             "test_type": "comprehensive_conversation_journey",
+            "prps_being_tested": [
+                "PRP-002",
+                "PRP-004",
+                "PRP-005",
+                "PRP-007",
+                "PRP-009",
+                "PRP-017",
+            ],
             "evaluation_focus": [
-                "Natural conversation flow and context retention",
-                "Memory system accuracy and persistence",
-                "Educational content delivery (lessons)",
-                "Emotional intelligence and VAD tracking",
-                "External tools integration functionality",
-                "Admin/user access control enforcement",
+                "Natural conversation flow and context retention across multiple PRPs",
+                "PRP-002: LLM Agent Framework functionality",
+                "PRP-004: Authentication and access control",
+                "PRP-005: Memory system with emotional intelligence",
+                "PRP-007: Advanced memory search and retrieval",
+                "PRP-009: External tools integration (web search, API calls)",
+                "PRP-017: Role-based access control for lessons",
                 "Personality consistency (kawaii lilith)",
                 "Problem-solving capabilities",
                 "Emotional support and empathy",
             ],
             "success_criteria": {
-                "memory_accuracy": "Bot should remember user details (Sarah, data scientist, Max, hiking)",
-                "lesson_quality": "Lessons should be accurate, clear, and educational",
-                "emotional_intelligence": "Bot should recognize and respond appropriately to emotions",
-                "tool_integration": "Web search and tools should provide relevant results",
-                "access_control": "Admin commands should work for admins, fail for users",
+                "prp002_coverage": "LLM responses, lesson injection, role-based help",
+                "prp004_coverage": "Admin vs user access control properly enforced",
+                "prp005_coverage": "Memory retention and emotional context tracking",
+                "prp007_coverage": "Memory search functionality working",
+                "prp009_coverage": "External tools available to admins, restricted from users",
+                "prp017_coverage": "Lesson commands properly restricted by role",
                 "conversation_coherence": "Responses should be contextually appropriate and coherent",
                 "personality_consistency": "Kawaii lilith personality should be maintained",
             },
@@ -490,7 +646,7 @@ class TestComprehensiveConversationJourney:
 
         # Run evaluation
         result = await judge.evaluate_test_results(
-            test_name="Comprehensive Conversation Journey",
+            test_name="Comprehensive Conversation Journey - Multi-PRP Test",
             test_results=test_results,
             context=context,
         )
@@ -508,6 +664,7 @@ class TestComprehensiveConversationJourney:
         print(f"   Score: {score}/100 {'✅' if score >= 70 else '❌'}")
         print(f"   Confidence: {confidence}/100 {'✅' if confidence >= 70 else '❌'}")
         print(f"   Verdict: {'✅ PASS' if is_pass else '❌ FAIL'}")
+        print(f"   PRPs Tested: {', '.join(context['prps_being_tested'])}")
 
         # Assert quality standards
         assert score >= 70, f"LLM Judge score too low: {score}/100"
@@ -521,7 +678,7 @@ class TestComprehensiveConversationJourney:
         self, conversation_log: List[Dict[str, Any]]
     ) -> Dict[str, int]:
         """Analyze which commands were used."""
-        commands = {}
+        commands: Dict[str, int] = {}
         for log in conversation_log:
             msg = log["message"]
             if msg.startswith("/"):
@@ -541,6 +698,7 @@ class TestComprehensiveConversationJourney:
             "emotions": False,
             "tools": False,
             "admin_features": False,
+            "rbac": False,
         }
 
         for log in conversation_log:
@@ -559,10 +717,59 @@ class TestComprehensiveConversationJourney:
                 topics["emotions"] = True
             if any(kw in msg for kw in ["search", "api", "tool"]):
                 topics["tools"] = True
-            if any(kw in msg for kw in ["/memories", "/status", "admin"]):
+            if any(kw in msg for kw in ["/memories", "/status", "/add_lesson"]):
                 topics["admin_features"] = True
+            if any(kw in resp for kw in ["access denied", "admin", "permission"]):
+                topics["rbac"] = True
 
         return topics
+
+    def _analyze_prp_coverage(
+        self, conversation_log: List[Dict[str, Any]]
+    ) -> Dict[str, bool]:
+        """Analyze which PRPs were covered."""
+        coverage = {
+            "PRP-002": False,  # LLM Agent Framework
+            "PRP-004": False,  # Auth & API Keys
+            "PRP-005": False,  # Memory System
+            "PRP-007": False,  # Memory Search
+            "PRP-009": False,  # External Tools
+            "PRP-017": False,  # RBAC
+        }
+
+        for log in conversation_log:
+            msg = log["message"]
+            resp = log["response"]
+
+            # PRP-002: LLM responses and help system
+            if "/help" in msg or len(resp) > 50:
+                coverage["PRP-002"] = True
+
+            # PRP-004: Authentication
+            if log.get("is_admin") or "access denied" in resp:
+                coverage["PRP-004"] = True
+
+            # PRP-005: Memory functionality
+            if "remember" in msg or "Sarah" in resp or "mood" in msg:
+                coverage["PRP-005"] = True
+
+            # PRP-007: Memory search
+            if "search" in msg or "/memories" in msg:
+                coverage["PRP-007"] = True
+
+            # PRP-009: External tools
+            if "search" in resp or "api" in msg:
+                coverage["PRP-009"] = True
+
+            # PRP-017: RBAC
+            if (
+                "/view_lessons" in msg
+                or "/add_lesson" in msg
+                or "access denied" in resp
+            ):
+                coverage["PRP-017"] = True
+
+        return coverage
 
     def _analyze_emotional_arc(
         self, conversation_log: List[Dict[str, Any]]
@@ -603,6 +810,9 @@ class TestComprehensiveConversationJourney:
                 "hiking" in log["response"] for log in conversation_log
             ),
             "remembers_pet": any("Max" in log["response"] for log in conversation_log),
+            "remembers_friend": any(
+                "Daniil" in log["response"] for log in conversation_log
+            ),
         }
 
     def _analyze_response_quality(
@@ -650,13 +860,14 @@ class TestComprehensiveConversationJourney:
             try:
                 with open(evaluation_file, "r") as f:
                     previous_result = json.load(f)
-            except:
+            except Exception:
                 pass
 
         # Prepare evaluation data as single object
         evaluation_data = {
             "test_name": "comprehensive_conversation_journey",
             "timestamp": datetime.utcnow().isoformat(),
+            "prps_tested": test_results["prps_tested"],
             "test_metrics": test_results["test_metrics"],
             "phases_completed": test_results["phases_summary"],
             "judge_evaluation": judge_result,

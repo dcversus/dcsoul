@@ -48,11 +48,14 @@ class NudgeToken(Base):
         """Check if the token is expired."""
         if self.expires_at is None:
             return False
-        return datetime.now(timezone.utc) > self.expires_at
+        expires_at_dt = self.expires_at
+        if isinstance(expires_at_dt, datetime):
+            return datetime.now(timezone.utc) > expires_at_dt
+        return False
 
     def is_valid(self) -> bool:
         """Check if the token is valid (active and not expired)."""
-        return self.is_active and not self.is_expired()
+        return bool(self.is_active) and not self.is_expired()
 
     def __repr__(self) -> str:
         return (

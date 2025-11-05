@@ -17,12 +17,53 @@ repos:
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v1.11.2
     hooks:
+      # Type check main source code
       - id: mypy
         additional_dependencies:
           - types-requests
+          - types-PyYAML
+          - types-python-dateutil
+          - types-setuptools
+          - types-urllib3
+          - types-Pillow
+          - types-redis
+          - types-six
+          - types-certifi
+          - types-chardet
+          - types-psycopg2
+          - types-pygments
+          - types-docutils
+          - types-pyOpenSSL
+          - types-cffi
           - sqlalchemy[mypy]
-        args: [--ignore-missing-imports, --no-strict-optional]
+        # Enable strict type checking - psycopg 3 has built-in type support
+        args: []
         exclude: ^(alembic/|tests/)
+        name: mypy-src
+
+      # Type check tests with stricter settings
+      - id: mypy
+        additional_dependencies:
+          - types-requests
+          - types-PyYAML
+          - types-python-dateutil
+          - types-setuptools
+          - types-urllib3
+          - types-Pillow
+          - types-redis
+          - types-six
+          - types-certifi
+          - types-chardet
+          - types-psycopg2
+          - types-pygments
+          - types-docutils
+          - types-pyOpenSSL
+          - types-cffi
+          - sqlalchemy[mypy]
+        # Enable strict type checking - psycopg 3 has built-in type support
+        args: []
+        files: ^tests/
+        name: mypy-tests
 
   # General file checks
   - repo: https://github.com/pre-commit/pre-commit-hooks

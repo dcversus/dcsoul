@@ -29,7 +29,7 @@ class RedisStorageService:
 
     def __init__(self, redis_service: RedisService):
         """Initialize Redis storage service."""
-        self.redis_service_service = redis_service
+        self.redis_service = redis_service
 
         # Key prefixes for organized storage
         self.prefixes = {
@@ -84,13 +84,13 @@ class RedisStorageService:
             }
 
             # Store in Redis with TTL
-            success = await self.redis_service_service.setex(
+            success = await self.redis_service.setex(
                 key, self.ttls["thoughts_version"], json.dumps(storage_data)
             )
 
             if success:
                 # Update latest version reference
-                await self.redis_service_service.setex(
+                await self.redis_service.setex(
                     f"{self.prefixes['version']}latest",
                     self.ttls["thoughts_version"],
                     json.dumps(
@@ -116,12 +116,12 @@ class RedisStorageService:
             if version:
                 # Get specific version
                 key = f"{self.prefixes['thoughts']}version:{version}"
-                data = await self.redis_service_service.get(key)
+                data = await self.redis_service.get(key)
                 return json.loads(data) if data else {}
             else:
                 # Get latest version
                 latest_key = f"{self.prefixes['version']}latest"
-                latest_data = await self.redis_service_service.get(latest_key)
+                latest_data = await self.redis_service.get(latest_key)
 
                 if latest_data:
                     latest_info = json.loads(latest_data)
@@ -138,7 +138,7 @@ class RedisStorageService:
         try:
             # Store latest self-check thoughts
             latest_key = f"{self.prefixes['thoughts']}self_check:latest"
-            success = await self.redis_service_service.setex(
+            success = await self.redis_service.setex(
                 latest_key, self.ttls["thoughts_self_check"], json.dumps(thoughts_data)
             )
 
@@ -146,7 +146,7 @@ class RedisStorageService:
                 # Store in history (keep last 7 days with timestamp keys)
                 timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
                 history_key = f"{self.prefixes['thoughts']}self_check:{timestamp}"
-                await self.redis_service_service.setex(
+                await self.redis_service.setex(
                     history_key,
                     self.ttls["thoughts_self_check"],
                     json.dumps(thoughts_data),
@@ -166,7 +166,7 @@ class RedisStorageService:
         """Get latest self-check thoughts from Redis."""
         try:
             key = f"{self.prefixes['thoughts']}self_check:latest"
-            data = await self.redis_service_service.get(key)
+            data = await self.redis_service.get(key)
             return json.loads(data) if data else {}
 
         except Exception as e:
@@ -178,7 +178,7 @@ class RedisStorageService:
         try:
             # Store latest crypto thoughts
             latest_key = f"{self.prefixes['thoughts']}crypto:latest"
-            success = await self.redis_service_service.setex(
+            success = await self.redis_service.setex(
                 latest_key, self.ttls["thoughts_crypto"], json.dumps(thoughts_data)
             )
 
@@ -186,7 +186,7 @@ class RedisStorageService:
                 # Store in history
                 timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
                 history_key = f"{self.prefixes['thoughts']}crypto:{timestamp}"
-                await self.redis_service_service.setex(
+                await self.redis_service.setex(
                     history_key, self.ttls["thoughts_crypto"], json.dumps(thoughts_data)
                 )
 
@@ -204,7 +204,7 @@ class RedisStorageService:
         """Get latest crypto thoughts from Redis."""
         try:
             key = f"{self.prefixes['thoughts']}crypto:latest"
-            data = await self.redis_service_service.get(key)
+            data = await self.redis_service.get(key)
             return json.loads(data) if data else {}
 
         except Exception as e:
@@ -234,7 +234,7 @@ class RedisStorageService:
 
             # Update latest crypto data reference
             latest_key = f"{self.prefixes['crypto_data']}latest"
-            await self.redis_service_service.setex(
+            await self.redis_service.setex(
                 latest_key, self.ttls["crypto_data"], data_json
             )
 
@@ -403,7 +403,7 @@ class RedisStorageService:
 
             # Store current context
             current_key = f"{self.prefixes['llm_context']}current"
-            await self.redis_service_service.setex(
+            await self.redis_service.setex(
                 current_key, self.ttls["llm_context"], data_json
             )
 
@@ -420,7 +420,7 @@ class RedisStorageService:
         """Get current LLM context from Redis."""
         try:
             current_key = f"{self.prefixes['llm_context']}current"
-            data = await self.redis_service_service.get(current_key)
+            data = await self.redis_service.get(current_key)
             return (
                 json.loads(data)
                 if data
@@ -457,7 +457,7 @@ class RedisStorageService:
 
             # Store usage with timestamp
             usage_key = f"{self.prefixes['tokens']}usage:{datetime.now(timezone.utc).isoformat()}"
-            await self.redis_service_service.setex(
+            await self.redis_service.setex(
                 usage_key,
                 self.ttls["tokens"],
                 json.dumps(
@@ -483,8 +483,8 @@ class RedisStorageService:
             daily_key = f"{self.prefixes['tokens']}daily:{today}"
             total_key = f"{self.prefixes['tokens']}total"
 
-            daily_usage = await self.redis_service_service.get(daily_key) or "0"
-            total_usage = await self.redis_service_service.get(total_key) or "0"
+            daily_usage = await self.redis_service.get(daily_key) or "0"
+            total_usage = await self.redis_service.get(total_key) or "0"
 
             return {
                 "daily_usage": int(daily_usage),
@@ -502,9 +502,7 @@ class RedisStorageService:
             lock_key = f"{self.prefixes['locks']}{lock_name}"
 
             # Try to set lock with expiration
-            success = await self.redis_service_service.set(
-                lock_key, "locked", ex=timeout, nx=True
-            )
+            success = await self.redis_service.setnx(lock_key, "locked", expire=timeout)
 
             if success:
                 logger.debug(f"Acquired lock: {lock_name}")
@@ -521,7 +519,7 @@ class RedisStorageService:
         """Release a distributed lock."""
         try:
             lock_key = f"{self.prefixes['locks']}{lock_name}"
-            result = await self.redis_service_service.delete(lock_key)
+            result = await self.redis_service.delete(lock_key)
 
             if result:
                 logger.debug(f"Released lock: {lock_name}")
@@ -551,7 +549,7 @@ class RedisStorageService:
             # Delete found keys
             deleted = 0
             if keys:
-                deleted = await self.redis_service_service.delete(*keys)
+                deleted = await self.redis_service.delete(*keys)
 
             logger.info(f"Invalidated {deleted} cache keys matching pattern: {pattern}")
             return deleted
@@ -563,7 +561,7 @@ class RedisStorageService:
     async def get_storage_metrics(self) -> Dict[str, Any]:
         """Get storage metrics and health status."""
         try:
-            metrics = {
+            metrics: Dict[str, Any] = {
                 "redis_connected": await self.redis_service.ping(),
                 "storage_keys": {},
                 "memory_usage": {},
@@ -594,14 +592,22 @@ class RedisStorageService:
             # Get memory usage info
             try:
                 info = await self.redis_service.info("memory")
-                metrics["memory_usage"] = {
-                    "used_memory": info.get("used_memory", 0),
-                    "used_memory_human": info.get("used_memory_human", "unknown"),
-                    "used_memory_peak": info.get("used_memory_peak", 0),
-                    "used_memory_peak_human": info.get(
-                        "used_memory_peak_human", "unknown"
-                    ),
-                }
+                if info:
+                    metrics["memory_usage"] = {
+                        "used_memory": info.get("used_memory", 0),
+                        "used_memory_human": info.get("used_memory_human", "unknown"),
+                        "used_memory_peak": info.get("used_memory_peak", 0),
+                        "used_memory_peak_human": info.get(
+                            "used_memory_peak_human", "unknown"
+                        ),
+                    }
+                else:
+                    metrics["memory_usage"] = {
+                        "used_memory": 0,
+                        "used_memory_human": "unknown",
+                        "used_memory_peak": 0,
+                        "used_memory_peak_human": "unknown",
+                    }
             except Exception as e:
                 logger.error(f"Failed to get memory info: {e}")
 
@@ -615,10 +621,10 @@ class RedisStorageService:
                 "last_updated": datetime.now(timezone.utc).isoformat(),
             }
 
-    async def cleanup_expired_data(self) -> Dict[str, int]:
+    async def cleanup_expired_data(self) -> Dict[str, Any]:
         """Clean up expired data and return cleanup statistics."""
         try:
-            cleanup_stats = {
+            cleanup_stats: Dict[str, Any] = {
                 "keys_deleted": 0,
                 "patterns_checked": [],
                 "timestamp": datetime.now(timezone.utc).isoformat(),

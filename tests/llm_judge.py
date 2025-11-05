@@ -35,7 +35,7 @@ class LLMJudge:
         self,
         test_name: str,
         test_results: Dict[str, Any],
-        context: Dict[str, Any] = None,
+        context: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Evaluate test results using structured LLM judgment.
@@ -52,7 +52,7 @@ class LLMJudge:
 
         try:
             # Get LLM evaluation
-            response = await self.client.chat.completions.create(
+            response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {"role": "system", "content": self._get_system_prompt()},
@@ -379,14 +379,14 @@ Consider the complexity of the test and the criticality of the features being te
             strengths_tree = Tree("[green]✅ Strengths[/green]")
             for strength in evaluation["strengths"][:5]:
                 strengths_tree.add(f"• {strength}")
-            console.print(strengths)
+            console.print(strengths_tree)
 
         # Weaknesses
         if evaluation.get("weaknesses"):
             weaknesses_tree = Tree("[red]⚠️  Weaknesses[/red]")
             for weakness in evaluation["weaknesses"][:5]:
                 weaknesses_tree.add(f"• {weakness}")
-            console.print(weaknesses)
+            console.print(weaknesses_tree)
 
         # Recommendations
         if evaluation.get("recommendations"):

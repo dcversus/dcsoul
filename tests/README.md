@@ -4,97 +4,74 @@ This document describes the complete testing strategy for DCMAIDBot, following t
 
 ## 🎯 Testing Philosophy
 
-**Streamlined to 3 Core Tests:**
+**Streamlined to 2 Core Tests:**
 1. **Comprehensive Conversation Journey** - Single long conversation covering all features (with optional LLM Judge evaluation)
-2. **Status Check** - Single status call with automated analysis
-3. **Platform Integration** - Manual TG/Discord testing
+2. **Status Check** - Single status call with automated post-start self-analysis, place for all non-conversational tests
 
 **Behavioral Unit Tests:**
 - Focus on PRP requirements and DoD validation
 - Test user-visible behavior, not implementation details
 - Aligned with business outcomes
 
-## 📁 Refined Test Structure
+## 📋 Test List
 
-### 🚀 E2E Tests (3 Core Tests)
+### `test_conversation_journey.py`
+- PRP-002: looks for welcome message in response to `/start`
+- PRP-002: looks for help text when `/help` is sent
+- PRP-004: checks API key authentication succeeds
+- PRP-004: verifies non-admin denied access to tools
+- PRP-005: checks memory creation with "Remember my favorite color is blue"
+- PRP-005: looks for VAD scores after `/mood` command
+- PRP-005: verifies conversation summary in final response
+- PRP-007: checks admin can search memories by date
+- PRP-009: verifies web search returns URLs
+- PRP-017: checks admin can create lessons, non-admin denied
+- PRP-017: looks for system stats with `/admin stats`
 
-#### 1. **Comprehensive Conversation Journey**
-- **File**: `tests/e2e/test_comprehensive_conversation_journey.py`
-- **Coverage**: Single natural conversation testing all features
-- **PRP Coverage**: PRP-002 (Call Endpoint), PRP-005 (Emotional Memory), PRP-009 (External Tools)
-- **When to Run**: Automated in CI, pre/post-release
-- **Test Cases**:
-  - Memory creation and recall (line 65-85) → PRP-005 DOD: Memory Persistence
-  - Lessons system (line 88-98) → PRP-002 DOD: Educational Content
-  - VAD and mood tracking (line 101-117) → PRP-005 DOD: Emotional Intelligence
-  - Complex reasoning (line 138-155) → PRP-002 DOD: Problem Solving
-  - External tools (line 158-170) → PRP-009 DOD: Tool Integration
-  - Admin features (line 173-190) → PRP-017 DOD: RBAC
-- **Optional LLM Judge Evaluation**: Runs automatically if OPENAI_API_KEY is set (line 340-397)
+### `test_status_check.py`
+- PRP-002: checks `/status` endpoint returns 200 OK
+- PRP-002: looks for version thoughts in status response
+- PRP-002: verifies self-check thoughts generated
+- PRP-002: verifies version matches CHANGELOG.md
+- PRP-005: checks crypto thoughts analysis present
 
-#### 2. **Status Check with Thoughts**
-- **File**: `tests/e2e/test_status_check.py`
-- **Purpose**: Single status call with thoughts polling and LLM Judge analysis
-- **Coverage**: System health, version thoughts, self-check thoughts, crypto thoughts
-- **When to Run**: CI monitoring, post-release health check
-- **Features**:
-  - Calls /status endpoint
-  - Polls for thoughts generation (version, self-check, crypto)
-  - LLM Judge evaluation of status and thoughts
-  - Component health validation
-  - Minimum 70% health requirement
-
-#### 3. **Platform Integration (Manual)**
-- **File**: `tests/e2e/test_platform_integration_manual.py`
-- **Purpose**: Manual TG/Discord validation
-- **Coverage**: Real platform functionality
-- **When to Run**: Pre-release (staging), Post-release (production)
-- **Manual Steps**:
-  - Telegram functionality (line 45-85)
-  - Discord functionality (line 90-130)
-  - Cross-platform consistency (line 135-165)
-
-### 🧪 Unit Tests
-**Status**: No unit tests currently - all implementation-focused tests were removed
-**Focus**: Business/DoD validation tests are used instead
-
-### 🧠 LLM Judge Framework (Evaluation Tool)
-- **Core**: `tests/llm_judge.py`
-- **Purpose**: AI evaluation framework (NOT a test)
-- **Used By**: E2E journey test as optional post-conversation analysis
+### `test_call_handler.py`
+- PRP-004: checks 401 error without authentication
+- PRP-004: verifies master key authentication works
+- PRP-004: checks admin privilege detection
+- PRP-002: checks 400 error for invalid JSON
+- PRP-002: verifies missing user_id returns error
+- PRP-002: checks valid request processed successfully
 
 ## 🏃‍♂️ Running Tests
 
 ### Quick Start
 ```bash
-# Start test server (for E2E tests)
-python3 run_test_server.py --port 8000 --db sqlite &
-
 # Run comprehensive conversation journey (includes optional LLM Judge)
-PYTHONPATH=/Users/dcversus/Documents/GitHub/dcmaidbot pytest tests/e2e/test_comprehensive_conversation_journey.py -v -s
+./run.sh test-e2e
 
-# Run business validation tests
-pytest tests/business/dod_validation/ -v
+# Run unit tests only
+./run.sh test-unit
+
+# Run all tests with coverage
+./run.sh test --coverage --verbose
 ```
 
 ### Development Tests (Fast)
 ```bash
-# Business validation tests only
-pytest tests/business/dod_validation/ -v --maxfail=1
+# Unit tests only
+./run.sh test-unit --verbose
 
-# Code quality
-ruff check . && ruff format .
-mypy src/
+# Code quality checks
+./run.sh lint
+./run.sh fix
+./run.sh types
 ```
 
 ### Pre-Release Tests (Comprehensive)
 ```bash
-# Full test suite
-pytest tests/e2e/test_comprehensive_conversation_journey.py -v
-pytest tests/business/dod_validation/ -v
-
-# Manual platform testing (staging)
-pytest tests/e2e/test_platform_integration_manual.py -v -s
+# Full E2E test suite
+./run.sh test-e2e --verbose
 ```
 
 ### Post-Release Tests (Validation)
@@ -102,57 +79,9 @@ pytest tests/e2e/test_platform_integration_manual.py -v -s
 # Production health check
 curl -f https://your-bot-url/health
 
-# E2E validation
-pytest tests/e2e/test_comprehensive_conversation_journey.py -v
-
-# Manual platform verification
-pytest tests/e2e/test_platform_integration_manual.py -v -s
+# E2E validation against production
+BASE_URL=https://your-bot-url ./run.sh prod-test
 ```
-
-## 📊 Test Coverage Mapping
-
-### PRP-002: Call Endpoint & Command System
-| DOD Item | Test File | Line | Status |
-|----------|-----------|------|--------|
-| Natural message handling | test_comprehensive_conversation_journey.py | 65-75 | ✅ |
-| Command recognition | test_comprehensive_conversation_journey.py | 211-225 | ✅ |
-| Educational content delivery | test_comprehensive_conversation_journey.py | 88-98 | ✅ |
-| Complex problem solving | test_comprehensive_conversation_journey.py | 138-155 | ✅ |
-
-### PRP-005: Emotional Memory System
-| DOD Item | Test File | Line | Status |
-|----------|-----------|------|--------|
-| Memory creation & storage | test_comprehensive_conversation_journey.py | 65-75 | ✅ |
-| Memory recall & retrieval | test_comprehensive_conversation_journey.py | 120-135 | ✅ |
-| VAD emotional scoring | test_comprehensive_conversation_journey.py | 101-117 | ✅ |
-| Mood tracking | test_comprehensive_conversation_journey.py | 101-117 | ✅ |
-| Relationship progression | test_comprehensive_conversation_journey.py | 120-135 | ✅ |
-| TDD RED-GREEN cycle | test_prp005_emotional_memory_tdd.py | 25-45 | ✅ |
-
-### PRP-009: External Tools Integration
-| DOD Item | Test File | Line | Status |
-|----------|-----------|------|--------|
-| Web search functionality | test_comprehensive_conversation_journey.py | 158-170 | ✅ |
-| cURL/HTTP requests | test_comprehensive_conversation_journey.py | 158-170 | ✅ |
-| Admin access control | test_comprehensive_conversation_journey.py | 173-190 | ✅ |
-| Tool result formatting | test_comprehensive_conversation_journey.py | 158-170 | ✅ |
-
-### PRP-017: Role-Based Access Control
-| DOD Item | Test File | Line | Status |
-|----------|-----------|------|--------|
-| Admin command access | test_comprehensive_conversation_journey.py | 173-190 | ✅ |
-| Non-admin denial | test_comprehensive_conversation_journey.py | 173-190 | ✅ |
-| Permission validation | test_comprehensive_conversation_journey.py | 173-190 | ✅ |
-
-## 🗂️ Deprecated Tests (To Be Removed)
-
-The following test files are deprecated and will be removed:
-- `tests/business/dod_validation/test_prp005_emotional_memory.py` → Replaced by comprehensive journey
-- `tests/business/dod_validation/test_prp005_tdd_complete.py` → Replaced by unit tests
-- `tests/business/user_journeys/test_*` → Consolidated into comprehensive journey
-- `tests/business/dod_validation/test_prp009_*` → Integrated into journey test
-- `tests/e2e/test_lesson_injection_e2e.py` → Part of comprehensive journey
-- `tests/e2e/test_webapp_events.py` → Not needed
 
 ## 🛠️ Environment Setup
 
@@ -160,21 +89,13 @@ The following test files are deprecated and will be removed:
 ```bash
 # 1. Install dependencies
 pip install -r requirements.txt
-pip install -r requirements-dev.txt
 
 # 2. Set up environment variables
 cp .env.example .env
 # Edit .env with your API keys and configuration
 
-# 3. Initialize test database
-createdb dcmaidbot_test
-alembic upgrade head
-
-# 4. Start test server
-python3 run_test_server.py --port 8000 --db sqlite &
-
-# 5. Run tests
-pytest tests/ -v
+# 3. Run tests (test database is created automatically)
+./run.sh test
 ```
 
 ### Required Environment Variables
@@ -182,16 +103,62 @@ pytest tests/ -v
 # Core functionality
 BOT_TOKEN=your_telegram_bot_token
 ADMIN_IDS=122657093
-DATABASE_URL=postgresql://user:password@localhost:5432/dcmaidbot
+DATABASE_URL=sqlite+aiosqlite:///./test.db  # Tests use test.db by default
 OPENAI_API_KEY=your_openai_api_key
 
 # External tools (optional)
 SERPAPI_API_KEY=your_serpapi_key
 REDIS_URL=redis://localhost:6379
 
-# LLM Judge evaluation
-OPENAI_API_KEY=your_openai_api_key  # Required for LLM Judge tests
+# LLM Judge evaluation (enabled by default if OPENAI_API_KEY is set)
+OPENAI_API_KEY=your_openai_api_key
+# Optional: Disable LLM Judge tests
+# JUDGE_DISABLED=true
 ```
+
+## 🗄️ Database Management
+
+### Test Database Behavior
+
+**Default Test Database**: `test.db` (SQLite)
+- Tests automatically use `sqlite+aiosqlite:///./test.db` by default
+- No PostgreSQL server required for running tests
+- Test database is created automatically when needed
+- **Automatic Cleanup**: `test.db` is removed after tests complete (`CLEAN_TEST_DB=true` by default)
+
+### Database Configuration
+
+#### Override Test Database Path
+```bash
+# Use custom database file for tests
+./run.sh test --db /path/to/custom_test.db
+
+# Use PostgreSQL for tests (requires server)
+export DATABASE_URL=postgresql+psycopg://user:pass@localhost/testdb
+./run.sh test
+```
+
+#### Database Override Priority
+1. **--db flag**: Highest priority, overrides everything
+   ```bash
+   ./run.sh test --db my_custom.db
+   ```
+2. **DATABASE_URL env**: Used if --db not specified
+   ```bash
+   DATABASE_URL=postgresql+psycopg://... ./run.sh test
+   ```
+3. **Default**: `sqlite+aiosqlite:///./test.db` (automatic)
+
+### Test Database Schema
+- **Fresh Schema**: Each test run creates a fresh database with full migrations
+- **Isolation**: Tests use function-scoped fixtures for data isolation
+- **Cleanup**: Automatic data cleanup between tests (DELETE from all tables)
+- **Migration**: Alembic migrations run automatically on fresh database
+
+### Development vs Production Databases
+- **Development**: Uses `dcmaidbot.db` (SQLite) by default
+- **Tests**: Uses `test.db` (SQLite) by default, automatically cleaned up
+- **Production**: Uses PostgreSQL (configured via DATABASE_URL)
 
 ### Docker Environment
 ```bash
@@ -199,204 +166,49 @@ OPENAI_API_KEY=your_openai_api_key  # Required for LLM Judge tests
 docker build -t dcmaidbot-test .
 
 # Run tests in Docker
-docker run --rm -v $(pwd):/app dcmaidbot-test pytest tests/ -v
+docker run --rm -v $(pwd):/app dcmaidbot-test ./run.sh test
 ```
+
+## 🤖 LLM Judge Evaluation
+
+The LLM Judge automatically evaluates test results using GPT-4 when `OPENAI_API_KEY` is set.
+
+### Behavior
+- **Default**: Enabled if `OPENAI_API_KEY` is set
+- **Without API key**: Tests are skipped with a warning
+- **Disable explicitly**: Set `JUDGE_DISABLED=true` environment variable
+
+### Results
+- Evaluation results are saved to `test_results/*.json` files
+- Includes detailed scoring and analysis for each test
+- Provides actionable feedback for test improvements
 
 ## 🔧 Troubleshooting
 
 ### Common Issues
 
-#### 1. Server connection failed
-```
-❌ Could not connect to server at http://localhost:8000
-```
-**Solution**: Ensure test server is running:
-```bash
-python3 run_test_server.py --port 8000 --db sqlite &
-```
-
-#### 2. OpenAI API key not set
-```
-OPENAI_API_KEY not set in environment
-```
-**Solution**: Set the API key in your environment:
-```bash
-export OPENAI_API_KEY=your_key_here
-```
-
-#### 3. Database connection errors
-```
-sqlalchemy.exc.OperationalError: could not connect to server
-```
-**Solution**: Use SQLite for testing or set up PostgreSQL:
-```bash
-# For SQLite testing
-export DATABASE_URL=sqlite:///./test.db
-
-# For PostgreSQL
-createdb dcmaidbot_test
-export DATABASE_URL=postgresql://user:password@localhost:5432/dcmaidbot_test
-```
-
-#### 4. VAD/Mood features not working
+#### 1. VAD/Mood features not working
 **Symptoms**: `/mood` command doesn't show VAD scores
 **Solution**: VAD requires:
-- Database tables created via migrations
 - OpenAI API key set
-- Emotional analysis service enabled
+- Database tables created via migrations
+- Test includes emotional content
 
-#### 5. External tools not responding
+#### 2. External tools not responding
 **Symptoms**: Web search returns empty results
-**Solution**: Check API keys:
+**Solution**: Check search provider:
 ```bash
-# For SerpAPI
-export SERPAPI_API_KEY=your_key
+# Use DuckDuckGo (no key needed)
+export SEARCH_PROVIDER=ddg
 
-# Or use DuckDuckGo (no key needed)
-export WEB_SEARCH_ENGINE=duckduckgo
+# Or use SerpAPI
+export SERPAPI_API_KEY=your_key
 ```
 
 ### Debug Mode
 Enable debug logging:
 ```bash
 pytest tests/ -v -s --log-cli-level=DEBUG
+# or using run.sh
+./run.sh test --verbose
 ```
-
-## 📋 Legacy Testing Information
-
-The original E2E testing approach has been preserved in the technical backup. For reference on how testing was previously structured, see `tests/technical_tests_backup/README.md`.
-
-## 🎯 Business Test Examples
-
-### User Journey Example
-```python
-async def test_user_can_start_conversation():
-    """Business Requirement: User can start conversation with /start"""
-    # Test actual user experience, not internal implementation
-    user_sends_message("/start")
-    bot_responds_with_welcome_message()
-    assert "welcome" in bot_response
-```
-
-### DoD Validation Example
-```python
-async def test_prp009_external_tools_dod():
-    """Validate PRP-009 DoD: External tools work for admin users"""
-    admin_user_uses_web_search()
-    assert search_results_returned()
-    non_admin_tries_tools()
-    assert access_denied()
-```
-
-## 🔍 Test Criteria
-
-Business tests must meet ALL of these criteria:
-1. **User-Focused**: Tests user experience, not technical implementation
-2. **Journey-Based**: Validates complete user workflows
-3. **Outcome-Driven**: Confirms business requirements are met
-4. **DoD-Aligned**: Validates Definition of Done criteria
-5. **Production-Relevant**: Tests what matters in production
-
-Tests failing any criterion should be moved to technical backup.
-
-## 📊 Best Practices
-
-### Writing Good Tests
-1. **Test Behavior, Not Implementation**
-   ```python
-   # Good: Tests user-visible behavior
-   async def test_user_can_retrieve_memories():
-       response = await call_bot("/memories", user_id, is_admin=True)
-       assert "memories found" in response["response"]
-
-   # Bad: Tests internal implementation
-   async def test_memory_service_called():
-       # Don't test internal service calls
-       pass
-   ```
-
-2. **Use Realistic Data**
-   ```python
-   # Good: Realistic user message
-   "Hi! I'm Sarah, a data scientist from San Francisco"
-
-   # Bad: Unhelpful test data
-   "test message 123"
-   ```
-
-3. **Test Error Scenarios**
-   ```python
-   # Test both success and failure cases
-   async def test_admin_access_control():
-       # Admin should succeed
-       admin_response = await call_bot("/memories", admin_id, is_admin=True)
-       assert "found" in admin_response["response"]
-
-       # Non-admin should be denied
-       user_response = await call_bot("/memories", user_id, is_admin=False)
-       assert "access denied" in user_response["response"]
-   ```
-
-### Test Maintenance
-- Review and update tests when features change
-- Keep test data and fixtures up to date
-- Remove duplicate or redundant tests
-- Add new tests for new features immediately
-
-### CI/CD Integration
-- Run all tests in CI/CD pipeline
-- Use pytest markers for different test categories
-- Fail fast on critical test failures
-- Generate test reports for review
-
-## 🚀 Quick Start Checklist
-
-For new developers joining the project:
-
-1. **[ ]** Install dependencies
-   ```bash
-   pip install -r requirements.txt -r requirements-dev.txt
-   ```
-
-2. **[ ]** Set up environment
-   ```bash
-   cp .env.example .env
-   # Edit .env with required API keys
-   ```
-
-3. **[ ]** Start test server
-   ```bash
-   python3 run_test_server.py --port 8000 &
-   ```
-
-4. **[ ]** Run unit tests (fast)
-   ```bash
-   pytest tests/business/dod_validation/ -v --maxfail=1
-   ```
-
-5. **[ ]** Run E2E tests (comprehensive)
-   ```bash
-   pytest tests/e2e/test_comprehensive_conversation_journey.py -v -s
-   ```
-
-6. **[ ]** Check code quality
-   ```bash
-   ruff check . && ruff format .
-   mypy src/
-   ```
-
-7. **[ ]** Run LLM Judge evaluation (requires OpenAI key)
-   ```bash
-   pytest tests/e2e/test_llm_judge_evaluation.py -v
-   ```
-
-## 📞 Getting Help
-
-- **Documentation**: Check this README and PRP files for detailed requirements
-- **Debug Mode**: Use `-s -v --log-cli-level=DEBUG` with pytest
-- **Team Communication**: Use `/nudge` endpoint for async questions
-- **Test Issues**: Check troubleshooting section above
-
----
-
-**Remember**: Tests are our safety net. Keep them clean, focused, and valuable! 🎯

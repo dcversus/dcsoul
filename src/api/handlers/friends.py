@@ -23,7 +23,7 @@ async def handle_add_friend(message: Message, state: FSMContext):
     """Handle add friend command."""
     try:
         # Parse friend ID from command
-        command_parts = message.text.split()
+        command_parts = (message.text or "").split()
         if len(command_parts) < 2:
             await message.reply(
                 "👥 **Add Friend**\n\n"
@@ -39,7 +39,7 @@ async def handle_add_friend(message: Message, state: FSMContext):
             await message.reply("⚠️ **Invalid User ID. Please use a numeric user ID.**")
             return
 
-        user_id = message.from_user.id
+        user_id = message.from_user.id if message.from_user else 0
 
         # Get friend service
         friend_service = get_friend_service()
@@ -70,7 +70,7 @@ async def handle_add_friend(message: Message, state: FSMContext):
 async def handle_friends_list(message: Message, state: FSMContext):
     """Handle friends list command."""
     try:
-        user_id = message.from_user.id
+        user_id = message.from_user.id if message.from_user else 0
 
         # Get friend service
         friend_service = get_friend_service()
@@ -112,7 +112,7 @@ async def handle_friends_list(message: Message, state: FSMContext):
 async def handle_pending_requests(message: Message, state: FSMContext):
     """Handle pending friend requests command."""
     try:
-        user_id = message.from_user.id
+        user_id = message.from_user.id if message.from_user else 0
 
         # Get friend service
         friend_service = get_friend_service()
@@ -155,7 +155,7 @@ async def handle_accept_request(message: Message, state: FSMContext):
     """Handle accept friend request command."""
     try:
         # Parse request ID from command
-        command_parts = message.text.split()
+        command_parts = (message.text or "").split()
         if len(command_parts) < 2:
             await message.reply(
                 "✅ **Accept Request**\n\n"
@@ -166,7 +166,7 @@ async def handle_accept_request(message: Message, state: FSMContext):
             return
 
         request_id = command_parts[1]
-        user_id = message.from_user.id
+        user_id = message.from_user.id if message.from_user else 0
 
         # Get friend service
         friend_service = get_friend_service()
@@ -202,7 +202,7 @@ async def handle_remove_friend(message: Message, state: FSMContext):
     """Handle remove friend command."""
     try:
         # Parse friend ID from command
-        command_parts = message.text.split()
+        command_parts = (message.text or "").split()
         if len(command_parts) < 2:
             await message.reply(
                 "👋 **Remove Friend**\n\n"
@@ -218,7 +218,7 @@ async def handle_remove_friend(message: Message, state: FSMContext):
             await message.reply("⚠️ **Invalid User ID. Please use a numeric user ID.**")
             return
 
-        user_id = message.from_user.id
+        user_id = message.from_user.id if message.from_user else 0
 
         # Get friend service
         friend_service = get_friend_service()

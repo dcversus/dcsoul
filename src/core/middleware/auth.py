@@ -9,6 +9,7 @@ Provides consistent authentication across:
 """
 
 import logging
+import os
 from typing import Optional, Tuple
 
 from src.core.services.api_key_service import get_api_key_service
@@ -25,12 +26,38 @@ class UnifiedAuth:
         self.auth_service = AuthService()
         self.api_key_service = get_api_key_service()
 
+        # Check for MASTER_API_KEY or NUDGE_SECRET and show warning
+        master_key = os.getenv("MASTER_API_KEY") or os.getenv("NUDGE_SECRET")
+        if master_key:
+            env = os.getenv("ENV", "").lower()
+            base_url = os.getenv("BASE_URL", "")
+
+            # Check if running in production
+            is_production = env in ("prod", "production") or (
+                base_url
+                and "example.com" not in base_url
+                and "localhost" not in base_url
+                and "127.0.0.1" not in base_url
+            )
+
+            if is_production:
+                logger.warning(
+                    "⚠️  MASTER_API_KEY is set in production! "
+                    "This is highly discouraged for security reasons. "
+                    "Please ask dcmaidbot to issue you a proper API key instead."
+                )
+            else:
+                logger.warning(
+                    "⚠️  MASTER_API_KEY is set. "
+                    "Please avoid using it in production - ask dcmaidbot to issue you a proper API key instead."
+                )
+
     async def authenticate_request(
         self,
         headers: dict,
         query_params: Optional[dict] = None,
-        allow_nudge_secret: bool = False,
-        nudge_secret: Optional[str] = None,
+        allow_master_key: bool = False,
+        master_key: Optional[str] = None,
     ) -> Tuple[bool, Optional[int], Optional[str]]:
         """
         Authenticate a request using secure methods only.
@@ -38,12 +65,12 @@ class UnifiedAuth:
         Args:
             headers: Request headers
             query_params: Optional query parameters
-            allow_nudge_secret: Whether to allow NUDGE_SECRET (for /nudge endpoint)
-            nudge_secret: The expected NUDGE_SECRET value
+            allow_master_key: Whether to allow MASTER_API_KEY (for /nudge endpoint)
+            master_key: The expected MASTER_API_KEY value
 
         Returns:
             Tuple of (is_authenticated, user_id, auth_method)
-            auth_method can be: "api_key", "nudge_secret", or None
+            auth_method can be: "api_key", "master_key", or None
             NOTE: Admin ID authentication removed for security - anyone could spoof headers
         """
         # Method 1: Check for API key (secure, user-specific with cryptographic validation)
@@ -54,14 +81,14 @@ class UnifiedAuth:
                 logger.debug(f"Authenticated via API key: {key_obj.key_prefix}")
                 return True, key_obj.created_by, "api_key"
 
-        # Method 2: Check for NUDGE_SECRET (master API key)
-        if allow_nudge_secret and nudge_secret:
+        # Method 2: Check for MASTER_API_KEY (master API key)
+        if allow_master_key and master_key:
             auth_header = headers.get("Authorization", "")
-            if auth_header == f"Bearer {nudge_secret}":
-                # NUDGE_SECRET is the master API key with system-level access
+            if auth_header == f"Bearer {master_key}":
+                # MASTER_API_KEY is the master API key with system-level access
                 # Return True with None user_id for master access
-                logger.debug("Authenticated via NUDGE_SECRET (master key)")
-                return True, None, "nudge_secret"
+                logger.debug("Authenticated via MASTER_API_KEY (master key)")
+                return True, None, "master_key"
 
         return False, None, None
 
@@ -113,7 +140,11 @@ class UnifiedAuth:
         if auth_method == "api_key" and user_id:
             return self.auth_service.is_admin(user_id)
 
-        # NUDGE_SECRET (master key) has all permissions
+        # MASTER_API_KEY (master key) has all permissions
+        if auth_method == "master_key":
+            return True  # Master key has full access
+
+        # Backward compatibility: NUDGE_SECRET (master key) has all permissions
         if auth_method == "nudge_secret":
             return True  # Master key has full access
 

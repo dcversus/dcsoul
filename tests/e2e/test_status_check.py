@@ -31,13 +31,6 @@ load_dotenv()
 ADMIN_ID = int(os.getenv("ADMIN_IDS", "122657093").split(",")[0])
 
 
-@pytest.fixture
-async def http_client():
-    """HTTP client for API calls."""
-    async with aiohttp.ClientSession(base_url="http://localhost:8000") as session:
-        yield session
-
-
 class TestStatusCheck:
     """Status check E2E test with thoughts and LLM Judge evaluation."""
 
@@ -225,7 +218,7 @@ class TestStatusCheck:
             try:
                 with open(evaluation_file, "r") as f:
                     previous_result = json.load(f)
-            except:
+            except Exception:
                 pass
 
         # Prepare evaluation data as single object
@@ -268,8 +261,13 @@ class TestStatusCheck:
             checks.append(("System Status", "❌ Missing"))
 
         # Check version info
-        if status.get("version"):
-            checks.append(("Version Info", "✅"))
+        version = status.get("version")
+        if version:
+            # Also verify version matches CHANGELOG.md
+            if self._verify_version_matches_changelog(version):
+                checks.append(("Version Info", "✅"))
+            else:
+                checks.append(("Version Info", "❌ Mismatch with CHANGELOG.md"))
         else:
             checks.append(("Version Info", "❌ Missing"))
 
@@ -328,6 +326,51 @@ class TestStatusCheck:
 
         with open("test_results/status_components.json", "w") as f:
             json.dump(component_report, f, indent=2)
+
+    def _verify_version_matches_changelog(self, status_version: str) -> bool:
+        """Verify that the version from status matches CHANGELOG.md."""
+        try:
+            # Get project root directory (3 levels up from tests/e2e/)
+            import os
+
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            changelog_path = os.path.join(current_dir, "..", "..", "CHANGELOG.md")
+
+            # Read CHANGELOG.md
+            with open(changelog_path, "r") as f:
+                changelog_content = f.read()
+
+            # Look for version in CHANGELOG.md (matches pattern like ## [1.0.0])
+            import re
+
+            version_pattern = r"^##\s*\[([0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9]+)?)\]"
+
+            for line in changelog_content.split("\n"):
+                match = re.match(version_pattern, line)
+                if match:
+                    changelog_version = match.group(1)
+                    # Extract just the version number from status response
+                    # Status might return something like "1.0.0" or "v1.0.0"
+                    status_version_clean = status_version.lstrip("v")
+
+                    if status_version_clean == changelog_version:
+                        print(f"   ✅ Version {status_version} matches CHANGELOG.md")
+                        return True
+                    else:
+                        print(
+                            f"   ❌ Version mismatch: status={status_version}, CHANGELOG={changelog_version}"
+                        )
+                        return False
+
+            print("   ⚠️ No version found in CHANGELOG.md")
+            return False
+
+        except FileNotFoundError:
+            print(f"   ⚠️ CHANGELOG.md not found at {changelog_path}")
+            return False
+        except Exception as e:
+            print(f"   ❌ Error checking version: {e}")
+            return False
 
 
 @pytest.mark.asyncio

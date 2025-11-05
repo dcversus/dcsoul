@@ -279,10 +279,34 @@ Be childlish but shy and educational, like mama explaining complicated money stu
             # Parse RSS content
 
             for item in root.findall(".//item")[:10]:  # Get latest 10 items
-                title = item.find("title").text
-                pub_date = item.find("pubDate").text
-                link = item.find("link").text
-                description = item.find("description").text
+                title_elem = item.find("title")
+                pub_date_elem = item.find("pubDate")
+                link_elem = item.find("link")
+                description_elem = item.find("description")
+
+                title: str = (
+                    title_elem.text
+                    if (title_elem is not None and title_elem.text is not None)
+                    else ""
+                )
+                pub_date: str = (
+                    pub_date_elem.text
+                    if (pub_date_elem is not None and pub_date_elem.text is not None)
+                    else ""
+                )
+                link: str = (
+                    link_elem.text
+                    if (link_elem is not None and link_elem.text is not None)
+                    else ""
+                )
+                description: str = (
+                    description_elem.text
+                    if (
+                        description_elem is not None
+                        and description_elem.text is not None
+                    )
+                    else ""
+                )
 
                 # Extract categories
                 categories = []
