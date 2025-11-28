@@ -6,10 +6,11 @@ and crypto thoughts with timing data storage and scheduled execution.
 """
 
 import asyncio
+import contextlib
 import logging
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List
+from typing import Any, Optional
 
 from src.core.services.llm_service import LLMService
 from src.core.services.redis_service import RedisService
@@ -31,14 +32,21 @@ class ThoughtsBackgroundService:
     - Background task management
     """
 
-    def __init__(self):
-        """Initialize the background thoughts service with Redis storage."""
-        self.llm_service = LLMService()
-        self.enhanced_status_service = EnhancedStatusService(self.llm_service)
+    def __init__(
+        self,
+        llm_service: Optional[LLMService] = None,
+        enhanced_status_service: Optional[EnhancedStatusService] = None,
+        redis_service: Optional[RedisService] = None,
+    ):
+        """Initialize the background thoughts service with optional dependencies."""
+        self.llm_service = llm_service or LLMService()
+        self.enhanced_status_service = enhanced_status_service or EnhancedStatusService(
+            self.llm_service
+        )
 
-        # Initialize Redis services
-        redis_service = RedisService()
-        self.redis_storage = RedisStorageService(redis_service)
+        # Initialize Redis services (optional)
+        redis = redis_service or RedisService()
+        self.redis_storage = RedisStorageService(redis)
 
         # Track last execution times (in-memory for quick access)
         self.last_version_thoughts = None
@@ -75,11 +83,18 @@ class ThoughtsBackgroundService:
             self.crypto_task = asyncio.create_task(self._crypto_thoughts_scheduler())
             logger.info("Crypto thoughts scheduler started")
 
+        # Initialize background tasks list
+        self._background_tasks = []
+
         # Generate initial self-check thoughts
-        asyncio.create_task(self._generate_self_check_thoughts_now())
+        initial_self_check_task = asyncio.create_task(
+            self._generate_self_check_thoughts_now()
+        )
+        self._background_tasks.append(initial_self_check_task)
 
         # Generate initial crypto thoughts
-        asyncio.create_task(self._generate_crypto_thoughts_now())
+        initial_crypto_task = asyncio.create_task(self._generate_crypto_thoughts_now())
+        self._background_tasks.append(initial_crypto_task)
 
     async def stop_background_tasks(self) -> None:
         """Stop all background tasks."""
@@ -87,23 +102,19 @@ class ThoughtsBackgroundService:
 
         if self.self_check_task and not self.self_check_task.done():
             self.self_check_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self.self_check_task
-            except asyncio.CancelledError:
-                pass
 
         if self.crypto_task and not self.crypto_task.done():
             self.crypto_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self.crypto_task
-            except asyncio.CancelledError:
-                pass
 
         logger.info("Background thoughts generation tasks stopped")
 
     async def trigger_version_thoughts(
         self, changelog_content: str, version: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Trigger version thoughts generation when version changes.
 
@@ -202,11 +213,11 @@ class ThoughtsBackgroundService:
         except Exception as e:
             logger.error(f"Failed to generate version thoughts: {e}")
 
-            error_thoughts = {
+            return {
                 "available": False,
-                "content": f"Error generating version thoughts: {str(e)}",
+                "content": f"Error generating version thoughts: {e!s}",
                 "technical_summary": "Error occurred",
-                "lilith_opinion": f"I'm confused about this version update... Something went wrong! Error: {str(e)}",
+                "lilith_opinion": f"I'm confused about this version update... Something went wrong! Error: {e!s}",
                 "generation_time": time.time() - start_time,
                 "tokens_used": 0,
                 "last_updated": datetime.now(timezone.utc).isoformat(),
@@ -214,8 +225,6 @@ class ThoughtsBackgroundService:
                 "version": version,
                 "error": str(e),
             }
-
-            return error_thoughts
 
         finally:
             # Always release the lock
@@ -225,6 +234,8 @@ class ThoughtsBackgroundService:
         """Background scheduler for self-check thoughts generation."""
         logger.info("Self-check thoughts scheduler started")
 
+        # PERF203: try-except within loop is acceptable for background scheduler
+        # ruff: noqa: PERF203
         while True:
             try:
                 await asyncio.sleep(self.self_check_interval.total_seconds())
@@ -240,6 +251,8 @@ class ThoughtsBackgroundService:
         logger.info("Crypto thoughts scheduler started (runs twice daily)")
 
         # Calculate next run times (every 12 hours)
+        # PERF203: try-except within loop is acceptable for background scheduler
+        # ruff: noqa: PERF203
         while True:
             try:
                 # Sleep for 12 hours
@@ -251,7 +264,7 @@ class ThoughtsBackgroundService:
                 logger.error(f"Crypto thoughts scheduler error: {e}")
                 await asyncio.sleep(300)  # Wait 5 minutes before retry
 
-    async def _generate_self_check_thoughts_now(self) -> Dict[str, Any]:
+    async def _generate_self_check_thoughts_now(self) -> dict[str, Any]:
         """Generate self-check thoughts immediately with Redis storage."""
         logger.info("Generating self-check thoughts...")
 
@@ -324,11 +337,11 @@ class ThoughtsBackgroundService:
         except Exception as e:
             logger.error(f"Failed to generate self-check thoughts: {e}")
 
-            error_thoughts = {
+            return {
                 "available": False,
-                "content": f"Self-check failed: {str(e)}",
+                "content": f"Self-check failed: {e!s}",
                 "technical_report": "Error occurred during self-check",
-                "lilith_honest_opinion": f"I'm feeling overwhelmed by all these errors... Something's not right with my systems! Error: {str(e)}",
+                "lilith_honest_opinion": f"I'm feeling overwhelmed by all these errors... Something's not right with my systems! Error: {e!s}",
                 "tool_results": [],
                 "total_time": time.time() - start_time,
                 "tokens_used": 0,
@@ -337,13 +350,11 @@ class ThoughtsBackgroundService:
                 "error": str(e),
             }
 
-            return error_thoughts
-
         finally:
             # Always release the lock
             await self.redis_storage.release_lock(self.locks["self_check_thoughts"])
 
-    async def _generate_crypto_thoughts_now(self) -> Dict[str, Any]:
+    async def _generate_crypto_thoughts_now(self) -> dict[str, Any]:
         """Generate crypto thoughts immediately with Redis storage."""
         logger.info("Generating crypto thoughts...")
 
@@ -433,9 +444,9 @@ class ThoughtsBackgroundService:
         except Exception as e:
             logger.error(f"Failed to generate crypto thoughts: {e}")
 
-            error_thoughts = {
+            return {
                 "available": False,
-                "content": f"Crypto thoughts failed: {str(e)}",
+                "content": f"Crypto thoughts failed: {e!s}",
                 "market_analysis": "Market analysis unavailable",
                 "irrational_behavior": "Cannot analyze behavior right now",
                 "uncomfortable_truth": "Even crypto therapists have technical difficulties sometimes...",
@@ -446,13 +457,11 @@ class ThoughtsBackgroundService:
                 "error": str(e),
             }
 
-            return error_thoughts
-
         finally:
             # Always release the lock
             await self.redis_storage.release_lock(self.locks["crypto_thoughts"])
 
-    async def get_stored_crypto_data(self, limit: int = 10) -> List[Dict[str, Any]]:
+    async def get_stored_crypto_data(self, limit: int = 10) -> list[dict[str, Any]]:
         """
         Get stored crypto API results from Redis.
 
@@ -469,7 +478,7 @@ class ThoughtsBackgroundService:
             logger.error(f"Failed to get stored crypto data: {e}")
             return []
 
-    async def get_stored_thoughts(self) -> Dict[str, Any]:
+    async def get_stored_thoughts(self) -> dict[str, Any]:
         """
         Get all stored thoughts with timing data from Redis.
 
@@ -501,7 +510,7 @@ class ThoughtsBackgroundService:
                 "crypto_thoughts": self.last_crypto_thoughts or {},
             }
 
-    async def get_thought_summary(self) -> Dict[str, Any]:
+    async def get_thought_summary(self) -> dict[str, Any]:
         """
         Get summary of thoughts status and timing with Redis health monitoring.
 
@@ -513,7 +522,7 @@ class ThoughtsBackgroundService:
         # Check Redis health
         redis_health = await self._get_redis_health()
 
-        summary = {
+        return {
             "timestamp": now.isoformat(),
             "version_thoughts_status": {
                 "available": bool(self.last_version_thoughts),
@@ -560,9 +569,7 @@ class ThoughtsBackgroundService:
             "redis_storage_status": redis_health,
         }
 
-        return summary
-
-    async def _get_redis_health(self) -> Dict[str, Any]:
+    async def _get_redis_health(self) -> dict[str, Any]:
         """
         Check Redis storage health and gather metrics.
 
@@ -637,5 +644,5 @@ class ThoughtsBackgroundService:
             }
 
 
-# Global instance for the service
-thoughts_background_service = ThoughtsBackgroundService()
+# Global instance removed - create in main.py with proper dependencies
+# thoughts_background_service = ThoughtsBackgroundService()

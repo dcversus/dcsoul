@@ -54,10 +54,7 @@ def should_auto_migrate() -> bool:
         return False
 
     # Auto-migrate for PostgreSQL in development/staging
-    if "postgresql" in database_url.lower() or "postgres" in database_url.lower():
-        return True
-
-    return False
+    return "postgresql" in database_url.lower() or "postgres" in database_url.lower()
 
 
 async def check_migrations(engine: AsyncEngine) -> bool:

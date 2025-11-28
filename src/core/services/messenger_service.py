@@ -11,7 +11,7 @@ import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Optional, Union
 
 logger = logging.getLogger(__name__)
 
@@ -63,14 +63,10 @@ class Button:
 class InlineButton(Button):
     """Inline keyboard button."""
 
-    pass
-
 
 @dataclass
 class ReplyButton(Button):
     """Reply keyboard button."""
-
-    pass
 
 
 # Discord-specific component types
@@ -127,7 +123,7 @@ class Embed:
     image: Optional[EmbedImage] = None
     thumbnail: Optional[EmbedThumbnail] = None
     author: Optional[EmbedAuthor] = None
-    fields: Optional[List[EmbedField]] = None
+    fields: Optional[list[EmbedField]] = None
 
 
 @dataclass
@@ -149,7 +145,7 @@ class SelectMenu(Button):
     callback_data: Optional[str] = None
     url: Optional[str] = None
     placeholder: str = ""
-    options: Optional[List[SelectOption]] = None
+    options: Optional[list[SelectOption]] = None
     min_values: int = 1
     max_values: int = 1
 
@@ -177,7 +173,7 @@ class Modal:
 
     custom_id: str
     title: str
-    components: List[ModalTextInput]
+    components: list[ModalTextInput]
 
 
 @dataclass
@@ -186,19 +182,19 @@ class RichContent:
 
     content: str
     message_type: MessageType
-    buttons: Optional[List[InlineButton]] = None
-    reply_buttons: Optional[List[ReplyButton]] = None
+    buttons: Optional[list[InlineButton]] = None
+    reply_buttons: Optional[list[ReplyButton]] = None
     media_url: Optional[str] = None
     media_type: Optional[MessageType] = None
     parse_mode: str = "HTML"
     disable_web_page_preview: bool = False
     disable_notification: bool = False
     # Discord-specific fields
-    embeds: Optional[List[Embed]] = None
-    components: Optional[List[Union[SelectMenu, Button]]] = None
+    embeds: Optional[list[Embed]] = None
+    components: Optional[list[Union[SelectMenu, Button]]] = None
     modal: Optional[Modal] = None
     tts: bool = False
-    allowed_mentions: Optional[Dict[str, Any]] = None
+    allowed_mentions: Optional[dict[str, Any]] = None
     reference: Optional[str] = None  # Message reference ID for replies
 
 
@@ -211,21 +207,18 @@ class MessengerService(ABC):
     @abstractmethod
     async def send_message(
         self, user_id: int, content: Union[str, RichContent], **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send message to user."""
-        pass
 
     @abstractmethod
     async def send_rich_content(
         self, user_id: int, rich_content: RichContent, **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send rich content message to user."""
-        pass
 
     @abstractmethod
     def parse_markdown_to_platform(self, markdown: str) -> RichContent:
         """Parse markdown into platform-specific rich content."""
-        pass
 
     def parse_markdown_to_telegram(self, markdown: str) -> RichContent:
         """Parse markdown into Telegram-compatible rich content (legacy method)."""
@@ -236,13 +229,13 @@ class MessengerService(ABC):
         title: Optional[str] = None,
         description: Optional[str] = None,
         color: Optional[int] = None,
-        fields: Optional[List[Union[EmbedField, Dict[str, Any]]]] = None,
+        fields: Optional[list[Union[EmbedField, dict[str, Any]]]] = None,
         footer_text: Optional[str] = None,
         thumbnail_url: Optional[str] = None,
         image_url: Optional[str] = None,
         author_name: Optional[str] = None,
         author_url: Optional[str] = None,
-        **kwargs,
+        **_kwargs,
     ) -> Embed:
         """Create Discord embed from parameters."""
         # Convert field dictionaries to EmbedField objects
@@ -279,7 +272,7 @@ class MessengerService(ABC):
         self,
         custom_id: str,
         placeholder: str,
-        options: List[Dict[str, Any]],
+        options: list[dict[str, Any]],
         min_values: int = 1,
         max_values: int = 1,
     ) -> SelectMenu:
@@ -305,8 +298,8 @@ class MessengerService(ABC):
         )
 
     def build_inline_keyboard(
-        self, buttons: List[Dict[str, str]]
-    ) -> Optional[List[List[InlineButton]]]:
+        self, buttons: list[dict[str, str]]
+    ) -> Optional[list[list[InlineButton]]]:
         """Build inline keyboard from button definitions."""
         if not buttons:
             return None
@@ -331,7 +324,7 @@ class MessengerService(ABC):
 
         return keyboard if keyboard else None
 
-    def create_welcome_buttons(self, user_id: int) -> List[Dict[str, str]]:
+    def create_welcome_buttons(self, user_id: int) -> list[dict[str, str]]:
         """Create standard welcome buttons for the platform."""
         return [
             {"text": "🏠 Explore House", "callback_data": f"explore_house_{user_id}"},
@@ -341,8 +334,8 @@ class MessengerService(ABC):
         ]
 
     def create_action_buttons(
-        self, actions: List[Dict[str, Any]], user_id: int
-    ) -> List[Dict[str, str]]:
+        self, actions: list[dict[str, Any]], user_id: int
+    ) -> list[dict[str, str]]:
         """Create action buttons from action definitions."""
         buttons = []
 
@@ -369,7 +362,7 @@ class TelegramService(MessengerService):
 
     async def send_message(
         self, user_id: int, content: Union[str, RichContent], **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send message via Telegram Bot API."""
         if isinstance(content, str):
             # Convert plain text to RichContent
@@ -380,8 +373,8 @@ class TelegramService(MessengerService):
         return await self.send_rich_content(user_id, rich_content, **kwargs)
 
     async def send_rich_content(
-        self, user_id: int, rich_content: RichContent, **kwargs
-    ) -> Dict[str, Any]:
+        self, user_id: int, _rich_content: RichContent, **_kwargs
+    ) -> dict[str, Any]:
         """Send rich content message via Telegram."""
         # TODO: Import bot instance properly - this needs to be fixed
         # from bot import bot  # Import existing bot instance
@@ -398,14 +391,14 @@ class TelegramService(MessengerService):
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"Failed to send Telegram message: {str(e)}",
+                "error": f"Failed to send Telegram message: {e!s}",
                 "user_id": user_id,
                 "platform": "Telegram",
             }
 
     async def _send_text_message(
         self, bot: Any, user_id: int, rich_content: RichContent, **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send text message with optional inline keyboard."""
         try:
             # Build inline keyboard if present
@@ -451,14 +444,14 @@ class TelegramService(MessengerService):
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"Failed to send Telegram text message: {str(e)}",
+                "error": f"Failed to send Telegram text message: {e!s}",
                 "user_id": user_id,
                 "platform": "Telegram",
             }
 
     async def _send_media_message(
         self, bot: Any, user_id: int, rich_content: RichContent, **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send media message (photo, video, etc.)."""
         try:
             media_kwargs = {
@@ -521,14 +514,14 @@ class TelegramService(MessengerService):
         except Exception as e:
             return {
                 "status": "error",
-                "error": f"Failed to send Telegram media message: {str(e)}",
+                "error": f"Failed to send Telegram media message: {e!s}",
                 "user_id": user_id,
                 "platform": "Telegram",
             }
 
     def _chunk_buttons(
-        self, buttons: List[InlineButton], chunk_size: int
-    ) -> List[List[InlineButton]]:
+        self, buttons: list[InlineButton], chunk_size: int
+    ) -> list[list[InlineButton]]:
         """Chunk buttons into rows for Telegram."""
         if not buttons:
             return []
@@ -581,9 +574,7 @@ class TelegramService(MessengerService):
         content = re.sub(r"^## (.+)$", r"<b>\1</b>", content, flags=re.MULTILINE)
 
         # H3 -> Bold small text
-        content = re.sub(r"^### (.+)$", r"<b>\1</b>", content, flags=re.MULTILINE)
-
-        return content
+        return re.sub(r"^### (.+)$", r"<b>\1</b>", content, flags=re.MULTILINE)
 
     def _convert_formatting(self, content: str) -> str:
         """Convert markdown formatting to HTML."""
@@ -600,21 +591,17 @@ class TelegramService(MessengerService):
         content = re.sub(r"~~(.*?)~~", r"<s>\1</s>", content)
 
         # Underline (Telegram doesn't support, so remove)
-        content = re.sub(r"__(.*?)__", r"\1", content)
-
-        return content
+        return re.sub(r"__(.*?)__", r"\1", content)
 
     def _convert_links(self, content: str) -> str:
         """Convert markdown links to HTML."""
         # Regular links: [text](url)
-        content = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', content)
-
-        return content
+        return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', content)
 
     def _convert_code_blocks(self, content: str) -> str:
         """Convert markdown code blocks to HTML."""
         # Code blocks: ```language\ncode\n```
-        content = re.sub(
+        return re.sub(
             r"```(\w+)?\n(.*?)\n```",
             lambda m: f"<pre><code>{m.group(2) or ''}</code></pre>",
             content,
@@ -623,8 +610,6 @@ class TelegramService(MessengerService):
 
         # Inline code: `code` (skip this since it's handled in _convert_formatting)
         # This prevents double conversion
-
-        return content
 
     def _convert_lists(self, content: str) -> str:
         """Convert markdown lists to HTML."""
@@ -640,7 +625,7 @@ class TelegramService(MessengerService):
                     in_list = True
                     list_type = "ul"
                 result.append(f"<li>{line.strip()[2:]}</li>")
-            elif line.strip().startswith(("* ")):
+            elif line.strip().startswith("* "):
                 # Alternative unordered list
                 if not in_list:
                     in_list = True
@@ -669,7 +654,7 @@ class TelegramService(MessengerService):
 
     def _extract_buttons_from_markdown(
         self, content: str
-    ) -> tuple[str, Optional[List[InlineButton]]]:
+    ) -> tuple[str, Optional[list[InlineButton]]]:
         """Extract button definitions from markdown content."""
         import re
 
@@ -716,7 +701,7 @@ class DiscordService(MessengerService):
 
     async def send_message(
         self, user_id: int, content: Union[str, RichContent], **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send message via Discord Bot API."""
         if self._impl:
             return await self._impl.send_message(user_id, content, **kwargs)
@@ -731,7 +716,7 @@ class DiscordService(MessengerService):
 
     async def send_rich_content(
         self, user_id: int, rich_content: RichContent, **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send rich content message via Discord."""
         if self._impl:
             return await self._impl.send_rich_content(user_id, rich_content, **kwargs)
@@ -777,7 +762,7 @@ class DiscordService(MessengerService):
 
     def _extract_embeds_from_markdown(
         self, content: str
-    ) -> tuple[str, Optional[List[Embed]]]:
+    ) -> tuple[str, Optional[list[Embed]]]:
         """Extract embed definitions from markdown content."""
         embeds = []
 
@@ -801,7 +786,7 @@ class DiscordService(MessengerService):
 
     def _extract_buttons_from_markdown(
         self, content: str
-    ) -> tuple[str, Optional[List[InlineButton]]]:
+    ) -> tuple[str, Optional[list[InlineButton]]]:
         """Extract button definitions from markdown content."""
         buttons = []
 
@@ -826,7 +811,7 @@ class DiscordService(MessengerService):
 
         return processed_content, buttons if buttons else None
 
-    def create_welcome_buttons(self, user_id: int) -> List[Dict[str, str]]:
+    def create_welcome_buttons(self, user_id: int) -> list[dict[str, str]]:
         """Create standard welcome buttons for Discord."""
         return [
             {"text": "🏠 Explore House", "callback_data": f"explore_house_{user_id}"},

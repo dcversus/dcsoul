@@ -5,11 +5,12 @@ for the webapp game creator, allowing dcmaidbot to manage game files
 securely.
 """
 
+import contextlib
 import json
 import logging
 import shutil
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Optional
 
 from src.core.services.token_service import TokenService
 
@@ -48,8 +49,8 @@ class DomikService:
         self.max_directory_size = 100 * 1024 * 1024
 
     async def validate_file_path(
-        self, file_path: str, admin_id: int
-    ) -> Tuple[bool, str]:
+        self, file_path: str, _admin_id: int
+    ) -> tuple[bool, str]:
         """Validate that a file path is safe and within the sandbox."""
         try:
             # Clean the path to prevent directory traversal
@@ -73,9 +74,9 @@ class DomikService:
 
         except Exception as e:
             logger.error(f"Error validating file path '{file_path}': {e}")
-            return False, f"Invalid file path: {str(e)}"
+            return False, f"Invalid file path: {e!s}"
 
-    async def read_file(self, file_path: str, admin_id: int) -> Dict[str, Any]:
+    async def read_file(self, file_path: str, admin_id: int) -> dict[str, Any]:
         """Read a file from the sandbox."""
         try:
             # Validate path
@@ -118,11 +119,11 @@ class DomikService:
 
             # Read file content
             try:
-                with open(file_path_obj, "r", encoding="utf-8") as f:
+                with file_path_obj.open(encoding="utf-8") as f:
                     content = f.read()
             except UnicodeDecodeError:
                 # Try binary read for non-text files
-                with open(file_path_obj, "rb") as f:
+                with file_path_obj.open("rb") as f:
                     binary_content = f.read()
                 content = f"[Binary file - {len(binary_content)} bytes]"
 
@@ -141,12 +142,12 @@ class DomikService:
             return {
                 "success": False,
                 "error": "Read failed",
-                "message": f"Failed to read file: {str(e)}",
+                "message": f"Failed to read file: {e!s}",
             }
 
     async def write_file(
         self, file_path: str, content: str, admin_id: int
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Write content to a file in the sandbox."""
         try:
             # Validate path
@@ -184,7 +185,7 @@ class DomikService:
             file_path_obj.parent.mkdir(parents=True, exist_ok=True)
 
             # Write file
-            with open(file_path_obj, "w", encoding="utf-8") as f:
+            with file_path_obj.open("w", encoding="utf-8") as f:
                 f.write(content)
 
             logger.info(f"File written successfully: {file_path} (admin: {admin_id})")
@@ -201,12 +202,12 @@ class DomikService:
             return {
                 "success": False,
                 "error": "Write failed",
-                "message": f"Failed to write file: {str(e)}",
+                "message": f"Failed to write file: {e!s}",
             }
 
     async def list_directory(
         self, dir_path: str = "", admin_id: Optional[int] = None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """List files and directories in the sandbox."""
         try:
             # Validate path (empty path means sandbox root)
@@ -302,10 +303,10 @@ class DomikService:
             return {
                 "success": False,
                 "error": "List failed",
-                "message": f"Failed to list directory: {str(e)}",
+                "message": f"Failed to list directory: {e!s}",
             }
 
-    async def create_directory(self, dir_path: str, admin_id: int) -> Dict[str, Any]:
+    async def create_directory(self, dir_path: str, admin_id: int) -> dict[str, Any]:
         """Create a new directory in the sandbox."""
         try:
             # Validate path
@@ -347,12 +348,12 @@ class DomikService:
             return {
                 "success": False,
                 "error": "Create failed",
-                "message": f"Failed to create directory: {str(e)}",
+                "message": f"Failed to create directory: {e!s}",
             }
 
     async def delete_file_or_directory(
         self, path: str, admin_id: int
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Delete a file or directory from the sandbox."""
         try:
             # Validate path
@@ -406,10 +407,10 @@ class DomikService:
             return {
                 "success": False,
                 "error": "Delete failed",
-                "message": f"Failed to delete: {str(e)}",
+                "message": f"Failed to delete: {e!s}",
             }
 
-    async def get_game_templates(self) -> Dict[str, Any]:
+    async def get_game_templates(self) -> dict[str, Any]:
         """Get available game templates."""
         templates = {
             "quiz": {
@@ -482,15 +483,13 @@ class DomikService:
     def _get_directory_size(self, directory: Path) -> int:
         """Calculate total size of a directory."""
         total_size = 0
-        try:
+        with contextlib.suppress(PermissionError, OSError):
             for item in directory.rglob("*"):
                 if item.is_file():
                     total_size += item.stat().st_size
-        except (PermissionError, OSError):
-            pass
         return total_size
 
-    async def validate_json_content(self, content: str) -> Dict[str, Any]:
+    async def validate_json_content(self, content: str) -> dict[str, Any]:
         """Validate JSON content for game files."""
         try:
             parsed = json.loads(content)
@@ -510,6 +509,6 @@ class DomikService:
         except json.JSONDecodeError as e:
             return {
                 "valid": False,
-                "error": f"Invalid JSON: {str(e)}",
+                "error": f"Invalid JSON: {e!s}",
                 "message": "JSON content is not valid",
             }

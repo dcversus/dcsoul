@@ -7,7 +7,7 @@ from collections import defaultdict, deque
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Deque, Dict, List, Optional, Set
+from typing import Optional
 
 from src.core.services.llm_service import LLMService
 
@@ -52,7 +52,7 @@ class ChatSummary:
     chat_type: ChatType
     message_count: int
     last_activity: datetime
-    active_users: Set[int]
+    active_users: set[int]
     admin_present: bool
     buffer_size: int
     needs_processing: bool = False
@@ -68,20 +68,20 @@ class ChatBuffer:
         self.llm_service = LLMService()
 
         # Per-chat message buffers
-        self.chat_buffers: Dict[int, Deque[BufferedMessage]] = defaultdict(
+        self.chat_buffers: dict[int, deque[BufferedMessage]] = defaultdict(
             lambda: deque(maxlen=200)
         )
 
         # Chat summaries for context
-        self.chat_summaries: Dict[int, ChatSummary] = {}
+        self.chat_summaries: dict[int, ChatSummary] = {}
 
         # Global statistics
         self.total_messages_processed = 0
-        self.chats_active: Set[int] = set()
+        self.chats_active: set[int] = set()
 
         # Processing flags
         self._processing_lock = asyncio.Lock()
-        self._chat_processing: Set[int] = set()
+        self._chat_processing: set[int] = set()
 
     async def add_message(
         self,
@@ -196,7 +196,8 @@ class ChatBuffer:
             if chat_id not in self._chat_processing:
                 self._chat_processing.add(chat_id)
                 # Schedule processing in background
-                asyncio.create_task(self._process_chat_buffer(chat_id))
+                task = asyncio.create_task(self._process_chat_buffer(chat_id))
+                task.add_done_callback(lambda _: self._chat_processing.discard(chat_id))
 
     async def _process_chat_buffer(self, chat_id: int):
         """Process a chat's message buffer through memory implicator."""
@@ -218,7 +219,7 @@ class ChatBuffer:
             )
 
             # Import here to avoid circular imports
-            from core.services.memory_implicator import MemoryImplicator
+            from src.core.services.memory_implicator import MemoryImplicator
 
             implicator = MemoryImplicator()
             await implicator.process_messages(messages_to_process)
@@ -241,7 +242,7 @@ class ChatBuffer:
         finally:
             self._chat_processing.discard(chat_id)
 
-    async def _generate_chat_summary(self, messages: List[BufferedMessage]) -> str:
+    async def _generate_chat_summary(self, messages: list[BufferedMessage]) -> str:
         """Generate a summary of recent messages for chat context."""
 
         if not messages:
@@ -282,13 +283,13 @@ Keep it concise and factual."""
 
     async def get_chat_context(
         self, chat_id: int, limit: int = 50
-    ) -> List[BufferedMessage]:
+    ) -> list[BufferedMessage]:
         """Get recent messages for a chat as context."""
 
         buffer = self.chat_buffers.get(chat_id, deque())
         return list(buffer)[-limit:]
 
-    async def get_global_status(self) -> Dict:
+    async def get_global_status(self) -> dict:
         """Get global processing status across all chats."""
 
         total_buffered = sum(len(buffer) for buffer in self.chat_buffers.values())

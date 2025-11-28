@@ -138,7 +138,7 @@ class RPGService:
         elif action == "attack":
             result = await self._process_attack_action(session, player, action_data)
         elif action == "explore":
-            result = await self._process_explore_action(session, player, action_data)
+            result = await self._process_explore_action(session, player)
         else:
             result = await self._process_custom_action(
                 session, player, action, action_data
@@ -340,7 +340,7 @@ class RPGService:
         }
 
     async def _process_explore_action(
-        self, session: GameSession, player: PlayerState, action_data: dict[str, Any]
+        self, session: GameSession, player: PlayerState
     ) -> dict[str, Any]:
         """Process an exploration action."""
         location = session.world_data.get("locations", {}).get(

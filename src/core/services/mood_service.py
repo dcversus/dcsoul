@@ -259,7 +259,16 @@ class MoodService:
         is_positive: bool = True,
         interaction_type: str = "chat",
     ) -> UserRelationship:
-        """Update relationship with a user after interaction."""
+        """Update relationship with a user after interaction.
+
+        Args:
+            user_id: User identifier
+            trust_change: Change in trust score (-1.0 to 1.0)
+            friendship_change: Change in friendship level (-1.0 to 1.0)
+            familiarity_change: Change in familiarity score (-1.0 to 1.0)
+            is_positive: Whether the interaction was positive
+            _interaction_type: Type of interaction (currently unused, kept for interface compatibility)
+        """
         rel = await self.get_user_relationship(user_id)
 
         # Apply changes

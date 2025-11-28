@@ -621,23 +621,34 @@ signal | comment | time | role-name (model name)
 
 1. **Read CONTRIBUTING.md First** - Before ANY work
 2. **Testing Requirements**:
-   - Run `pytest tests/ -v` before any commit
-   - Run `pytest tests/e2e/ -v` for E2E validation (LLM Judge runs by default if OPENAI_API_KEY is set)
+   - Run `./run.sh check` before any commit
+   - Run `./run.sh test-e2e` for E2E validation (LLM Judge runs by default if OPENAI_API_KEY is set)
    - Ensure >80% code coverage
    - Write unit tests for new features
    - Write at least one E2E test with LLM judge
 
 3. **Development Commands**:
    ```bash
-   # Local development
-   python3 bot.py
-
-   # Code quality
-   ruff check . && ruff format . && mypy bot.py
+   # Development
+   ./run.sh dev              # Run in development mode
+   ./run.sh prod             # Run in production mode
 
    # Testing
-   pytest tests/ -v
-   pytest tests/e2e/ -v  # LLM Judge runs by default if OPENAI_API_KEY is set
+   ./run.sh test             # Run all tests
+   ./run.sh test-unit        # Run unit tests
+   ./run.sh test-e2e         # Run end-to-end tests
+
+   # Code Quality
+   ./run.sh check            # Run linting checks
+   ./run.sh fix              # Auto-fix code style issues
+   ./run.sh types            # Run type checking
+
+   # Database
+   ./run.sh migrate          # Run database migrations
+   ./run.sh migrate-down     # Rollback last migration
+
+   # Help
+   ./run.sh help             # Show all available commands
    ```
 
 ### 🎯 Testing Philosophy
@@ -675,12 +686,6 @@ signal | comment | time | role-name (model name)
 ./run.sh test --coverage --verbose
 ```
 
-### Before commit recomendation
-```bash
-./run.sh test-unit --verbose
-./run.sh fix
-./run.sh types
-```
 
 ### Pre-Release Tests (Comprehensive)
 ```bash
@@ -691,10 +696,10 @@ signal | comment | time | role-name (model name)
 ### Post-Release Tests (Validation)
 ```bash
 # Production health check
-curl -f https://your-bot-url/health
+curl -f https://dcmaidbot.theedgestory.org/health
 
 # E2E validation against production
-BASE_URL=https://your-bot-url ./run.sh prod-test
+./run.sh prod-test
 ```
 
 ### Environment Variables

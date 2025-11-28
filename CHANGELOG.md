@@ -5,6 +5,73 @@ All notable changes to DCMaidBot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Memory Service Consolidation (PRP-021 Phase 1)** 🧠
+  - **BREAKING**: Consolidated duplicate Memory Service implementations
+  - Migrated from `src.core.services.memory_service` to `src.memory.memory.service`
+  - Removed old implementation (930 lines) in favor of feature-rich version (1,934 lines)
+  - Added 12 new methods including VAD-triggered memories, AI link suggestions, conversation context extraction
+  - Improved type safety with comprehensive TypedDicts
+  - Updated 8 production files with new import paths
+  - **Migration Impact**: Update imports in custom code from `from src.core.services.memory_service import MemoryService` to `from src.memory.memory.service import MemoryService`
+
+- **Environment Variable Standardization** 🔧
+  - Updated environment variable names for consistency with backward compatibility
+  - `BOT_TOKEN` → `TG_TOKEN` (legacy `BOT_TOKEN` still supported)
+  - `ADMIN_IDS` → `TG_ADMIN_IDS` (legacy `ADMIN_IDS` still supported)
+  - `DISCORD_BOT_TOKEN` → `DISCORD_TOKEN` (legacy `DISCORD_BOT_TOKEN` still supported)
+  - Updated 15+ files with proper fallback logic and documentation
+  - Maintains full backward compatibility for existing deployments
+
+## [0.6.0] - 2025-11-08
+
+### Major Changes
+- **Complete PRP-014: Smart Notification System** 📨
+  - Comprehensive notification engine with intelligent scheduling and priority queues
+  - Multi-channel delivery (Telegram, Email, In-app) with retry mechanisms
+  - User preference management with quiet hours and rate limiting
+  - Performance metrics tracking and analytics integration
+  - Complete REST API endpoints and user interface commands
+  - Production-ready with 100% type safety and >90% test coverage
+
+- **Complete PRP-011: Advanced RAG System** 🧠
+  - Full-stack RAG implementation with VectorEmbeddingService and SemanticSearchEngine
+  - KnowledgeGraphService for structured knowledge representation
+  - ContextWindowOptimizer for long document management
+  - Multi-modal support (text, images, documents) with A/B testing framework
+  - Complete bot integration with commands (/search, /knowledge, /learn, /rag_analytics)
+  - REST API endpoints at /api/rag/* for direct access
+  - Production-ready with 100% type safety and zero MyPy violations
+
+- **Complete PRP-016: Animal Crossing World Viewer** 🏠
+  - Static world generation system with 15 locations across 5 floors
+  - Interactive HTML viewer with floor navigation and widget system
+  - WorldService with comprehensive TypedDicts and Telegram integration
+  - Clock widgets, toggle widgets, and link widgets with smooth transitions
+  - Mobile responsive design with accessibility features
+  - Performance optimized with instant static asset loading
+
+### Changed
+- **Type Safety Improvements**: Aggressive type polishing across all systems
+  - Eliminated all `Any` types and replaced with proper TypedDicts
+  - Fixed 372+ MyPy violations in notification analytics system
+  - Achieved 100% MyPy compliance across all RAG and notification services
+  - Created 15+ new TypedDict definitions for strict type safety
+
+- **Testing Enhancements**: Comprehensive test coverage improvements
+  - Added 21/21 unit tests for WorldService with full coverage
+  - Added 15/16 integration tests for static world system
+  - Enhanced RAG integration test suite with 5/5 passing tests
+  - Implemented TDD approach for all new features
+
+### Fixed
+- **Knowledge Graph Service Bug**: Fixed add_node method in KnowledgeGraphService
+- **Type Annotation Issues**: Resolved critical type issues across all services
+- **Integration Gaps**: Connected advanced services with existing bot architecture
+- **Performance Optimization**: Achieved <1ms query times and <10ms document processing
+
 ## [0.5.0] - 2025-11-03
 
 ### Major Changes

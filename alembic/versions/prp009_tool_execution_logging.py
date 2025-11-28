@@ -6,7 +6,7 @@ Create Date: 2025-11-01 12:00:00.000000
 
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
 import sqlalchemy as sa
 
@@ -14,9 +14,9 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "prp009_tool_execution"
-down_revision: Union[str, None] = "57283123f8dd"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str = "57283123f8dd"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def upgrade() -> None:
@@ -46,10 +46,16 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        op.f("ix_tool_executions_user_id"), "tool_executions", ["user_id"], unique=False
+        op.f("ix_tool_executions_user_id"),
+        "tool_executions",
+        ["user_id"],
+        unique=False,
     )
     op.create_index(
-        op.f("ix_tool_executions_chat_id"), "tool_executions", ["chat_id"], unique=False
+        op.f("ix_tool_executions_chat_id"),
+        "tool_executions",
+        ["chat_id"],
+        unique=False,
     )
     op.create_index(
         op.f("ix_tool_executions_request_timestamp"),
@@ -62,7 +68,8 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Remove tool_executions table."""
     op.drop_index(
-        op.f("ix_tool_executions_request_timestamp"), table_name="tool_executions"
+        op.f("ix_tool_executions_request_timestamp"),
+        table_name="tool_executions",
     )
     op.drop_index(op.f("ix_tool_executions_chat_id"), table_name="tool_executions")
     op.drop_index(op.f("ix_tool_executions_user_id"), table_name="tool_executions")

@@ -1,9 +1,12 @@
-"""HTTP Client utility for testing /call endpoint."""
-
-from typing import Any, Dict, Optional
+from typing import Optional
 from urllib.parse import urljoin
 
 import aiohttp
+from aiohttp import ClientSession
+
+from src.core.types.shared_types import JSONValue
+
+"""HTTP Client utility for testing /call endpoint."""
 
 
 class HttpClient:
@@ -11,7 +14,7 @@ class HttpClient:
 
     def __init__(self, base_url: str = "http://localhost:8000"):
         self.base_url = base_url
-        self.session: Optional[aiohttp.ClientSession] = None
+        self.session: aiohttp.Optional[ClientSession] = None
 
     async def __aenter__(self):
         self.session = aiohttp.ClientSession()
@@ -27,7 +30,7 @@ class HttpClient:
         user_id: int,
         is_admin: bool = False,
         api_key: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, JSONValue]:
         """
         Make a call to the /call endpoint.
 

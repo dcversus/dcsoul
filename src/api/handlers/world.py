@@ -19,7 +19,7 @@ router = Router()
 
 
 @router.message(F.text.startswith("/generate_world"))
-async def handle_generate_world(message: Message, state: FSMContext):
+async def handle_generate_world(message: Message, _state: FSMContext):
     """Handle world generation command."""
     try:
         # Parse world size from command
@@ -83,14 +83,14 @@ async def handle_generate_world(message: Message, state: FSMContext):
 
 
 @router.message(F.text.startswith("/world_info"))
-async def handle_world_info(message: Message, state: FSMContext):
+async def handle_world_info(message: Message, _state: FSMContext):
     """Handle world info command."""
     try:
         # Parse world ID from command
         command_parts = (message.text or "").split()
         if len(command_parts) < 2:
             await message.reply(
-                "ℹ️ **World Info**\n\n"
+                "i️ **World Info**\n\n"
                 "Usage: `/world_info <world_id> [x] [y]`\n\n"
                 "Examples:\n"
                 "• `/world_info world_1234` - Show world summary\n"

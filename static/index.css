@@ -1,0 +1,422 @@
+/* Index CSS - Layering Only
+============================
+This file contains only layering and positioning rules for floors and locations.
+Following PRP-016 specification for proper CSS separation.
+
+Floor blocks stacked with position: relative.
+Location absolutely placed inside floor container using grid_rect.
+Widgets [data-widget] absolutely positioned children.
+.is-active floor visible; others visibility:hidden; pointer-events:none.
+*/
+
+/* Floor System */
+.floor {
+    position: relative;
+    width: 100%;
+    min-height: 400px;
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.floor.is-active {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+}
+
+/* Location positioning within floors */
+.location {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.8);
+    border: 2px solid #444;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(5px);
+}
+
+.location:hover {
+    border-color: #666;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+    z-index: 10;
+}
+
+/* Location Images */
+.location-image {
+    width: 100%;
+    height: 192px;
+    object-fit: cover;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    border-bottom: 2px solid #444;
+    display: block;
+}
+
+/* Location Info Container */
+.location-info {
+    padding: 1rem;
+    position: relative;
+}
+
+/* Location-specific positioning */
+#loc-house_main_f1_hall {
+    left: 0%;
+    top: 0%;
+    width: 30%;
+    height: 200px;
+    z-index: 1;
+}
+
+#loc-house_attach_f1_sauna {
+    left: 35%;
+    top: 0%;
+    width: 30%;
+    height: 200px;
+    z-index: 2;
+}
+
+#loc-garden_f1 {
+    left: 70%;
+    top: 0%;
+    width: 25%;
+    height: 200px;
+    z-index: 3;
+}
+
+#loc-street_f1 {
+    left: 0%;
+    top: 220px;
+    width: 45%;
+    height: 180px;
+    z-index: 4;
+}
+
+#loc-mall_f1 {
+    left: 50%;
+    top: 220px;
+    width: 45%;
+    height: 180px;
+    z-index: 5;
+}
+
+#loc-mall2_f1 {
+    left: 0%;
+    top: 420px;
+    width: 40%;
+    height: 160px;
+    z-index: 6;
+}
+
+#loc-house_main_f2_parents {
+    left: 10%;
+    top: 20px;
+    width: 35%;
+    height: 180px;
+    z-index: 7;
+}
+
+#loc-house_attach_f2_balcony {
+    left: 55%;
+    top: 20px;
+    width: 35%;
+    height: 180px;
+    z-index: 8;
+}
+
+#loc-mall_f2 {
+    left: 5%;
+    top: 220px;
+    width: 40%;
+    height: 160px;
+    z-index: 9;
+}
+
+#loc-mall2_f2 {
+    left: 50%;
+    top: 220px;
+    width: 40%;
+    height: 160px;
+    z-index: 10;
+}
+
+#loc-house_main_f3_lilith {
+    left: 15%;
+    top: 30px;
+    width: 40%;
+    height: 200px;
+    z-index: 11;
+}
+
+#loc-mall_f3 {
+    left: 0%;
+    top: 250px;
+    width: 45%;
+    height: 140px;
+    z-index: 12;
+}
+
+#loc-mall2_f3 {
+    left: 50%;
+    top: 250px;
+    width: 45%;
+    height: 140px;
+    z-index: 13;
+}
+
+#loc-mall_f4 {
+    left: 25%;
+    top: 40px;
+    width: 50%;
+    height: 120px;
+    z-index: 14;
+}
+
+#loc-mall_f5 {
+    left: 20%;
+    top: 30px;
+    width: 60%;
+    height: 150px;
+    z-index: 15;
+}
+
+/* Widgets positioning - absolute positioning within locations */
+.widgets {
+    position: relative;
+    z-index: 20;
+}
+
+.widgets [data-widget] {
+    position: relative;
+    display: inline-block;
+}
+
+.widget {
+    background: #444;
+    color: #fff;
+    padding: 4px 8px;
+    border: 1px solid #666;
+    border-radius: 4px;
+    font-size: 7px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    margin: 2px;
+    display: inline-block;
+    position: relative;
+}
+
+.widget:hover {
+    background: #666;
+    border-color: #888;
+    transform: scale(1.05);
+    z-index: 30;
+}
+
+/* Widget type specific styles */
+.widget.clock {
+    background: #9ad1ff;
+    color: #000;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+}
+
+.widget.toggle {
+    background: #ffd7b5;
+    color: #000;
+    user-select: none;
+}
+
+.widget.toggle.active {
+    background: #c0ffee;
+    color: #000;
+    box-shadow: 0 0 10px rgba(192, 255, 238, 0.5);
+}
+
+.widget.link {
+    background: #c0ffee;
+    color: #000;
+}
+
+.widget.status {
+    background: #a8d5a8;
+    color: #000;
+}
+
+.widget.media {
+    background: #ffb366;
+    color: #000;
+}
+
+.widget.badge {
+    background: #ff6b9d;
+    color: #fff;
+    font-weight: bold;
+}
+
+.widget.easter_egg {
+    background: linear-gradient(45deg, #ff6b9d, #c44569, #ffd93d, #6bcf7f);
+    color: #fff;
+    animation: rainbow 3s linear infinite;
+}
+
+@keyframes rainbow {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+}
+
+/* Specific widget positioning if needed */
+.widget.clock::after {
+    content: " 🕐";
+    font-size: 6px;
+    margin-left: 2px;
+}
+
+.widget.toggle::before {
+    content: "⚡";
+    font-size: 6px;
+    margin-right: 2px;
+}
+
+.widget.link::after {
+    content: " 🔗";
+    font-size: 6px;
+    margin-left: 2px;
+}
+
+/* Floor-specific location layouts */
+/* Floor 1 - Ground Level layout */
+#floor1 .location {
+    max-width: 320px;
+}
+
+#floor1 #loc-house_main_f1_hall,
+#floor1 #loc-house_attach_f1_sauna,
+#floor1 #loc-garden_f1 {
+    height: 180px;
+}
+
+#floor1 #loc-street_f1,
+#floor1 #loc-mall_f1 {
+    height: 160px;
+}
+
+#floor1 #loc-mall2_f1 {
+    height: 140px;
+}
+
+/* Floor 2 - Second Level layout */
+#floor2 .location {
+    max-width: 280px;
+}
+
+/* Floor 3 - Top Level layout */
+#floor3 .location {
+    max-width: 300px;
+}
+
+#floor3 #loc-house_main_f3_lilith {
+    max-width: 350px;
+    height: 220px;
+}
+
+/* Floor 4 - Tech Level layout */
+#floor4 .location {
+    max-width: 400px;
+    margin: 0 auto;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+}
+
+/* Floor 5 - Roof Level layout */
+#floor5 .location {
+    max-width: 450px;
+    margin: 0 auto;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+}
+
+/* Responsive positioning adjustments */
+@media (max-width: 768px) {
+    .location {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin-bottom: 1rem;
+        height: auto !important;
+    }
+
+    .location-image {
+        height: 150px;
+    }
+
+    /* Reset all specific positioning for mobile */
+    #loc-house_main_f1_hall,
+    #loc-house_attach_f1_sauna,
+    #loc-garden_f1,
+    #loc-street_f1,
+    #loc-mall_f1,
+    #loc-mall2_f1,
+    #loc-house_main_f2_parents,
+    #loc-house_attach_f2_balcony,
+    #loc-mall_f2,
+    #loc-mall2_f2,
+    #loc-house_main_f3_lilith,
+    #loc-mall_f3,
+    #loc-mall2_f3,
+    #loc-mall_f4,
+    #loc-mall_f5 {
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        position: relative !important;
+        z-index: auto !important;
+        transform: none !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .location-image {
+        height: 120px;
+    }
+
+    .widget {
+        font-size: 6px;
+        padding: 3px 6px;
+        margin: 1px;
+    }
+}
+
+/* Print positioning */
+@media print {
+    .location {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        page-break-inside: avoid;
+        margin-bottom: 1rem;
+        border: 1px solid black;
+    }
+}
+
+/* Animation states for floor transitions */
+.floor.floor-transition-out {
+    opacity: 0.5;
+    transform: scale(0.98);
+}
+
+.floor.floor-transition-in {
+    opacity: 1;
+    transform: scale(1);
+}

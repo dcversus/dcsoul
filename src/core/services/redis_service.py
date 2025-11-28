@@ -2,7 +2,7 @@
 
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 import redis.asyncio as aioredis  # type: ignore[import-untyped]
 
@@ -165,8 +165,7 @@ class RedisService:
                 results = await pipe.execute()
                 return results[0]  # setnx result
             else:
-                result = await self.redis.setnx(key, value)
-                return result
+                return await self.redis.setnx(key, value)
         except Exception as e:
             print(f"Redis SETNX error: {e}")
             return False
@@ -202,7 +201,7 @@ class RedisService:
             print(f"Redis LLEN error: {e}")
             return 0
 
-    async def lrange(self, key: str, start: int, end: int) -> List[Any]:
+    async def lrange(self, key: str, start: int, end: int) -> list[Any]:
         """Get range of elements from list."""
         if not self.redis:
             return []
@@ -225,7 +224,7 @@ class RedisService:
 
     async def scan(
         self, cursor: int = 0, match: Optional[str] = None, count: Optional[int] = None
-    ) -> tuple[int, List[str]]:
+    ) -> tuple[int, list[str]]:
         """Scan for keys matching pattern."""
         if not self.redis:
             return 0, []
@@ -250,13 +249,12 @@ class RedisService:
         if not self.redis:
             return False
         try:
-            result = await self.redis.ping()
-            return result
+            return await self.redis.ping()
         except Exception as e:
             print(f"Redis PING error: {e}")
             return False
 
-    async def info(self, section: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    async def info(self, section: Optional[str] = None) -> Optional[dict[str, Any]]:
         """Get Redis server info."""
         if not self.redis:
             return None

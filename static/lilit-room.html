@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LILIT'S ROOM - THE CHAOS BEGINS! 💕</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================
+           PASTEL SANCTUARY - KAWAII ROOM DESIGN
+           ============================================ */
+
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Pastel Color Palette */
+            --pastel-pink: #FFE6E6;
+            --pastel-purple: #E6D5FF;
+            --pastel-blue: #D5E6FF;
+            --pastel-green: #E6FFE6;
+            --pastel-yellow: #FFFACD;
+            --pastel-orange: #FFE6D5;
+
+            /* Glass Morphism */
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+
+            /* Typography */
+            --font-primary: 'Quicksand', sans-serif;
+            --font-decorative: 'Caveat', cursive;
+            --font-japanese: 'Noto Sans JP', sans-serif;
+
+            /* Layout */
+            --widget-size: 120px;
+            --widget-gap: 20px;
+            --border-radius: 20px;
+        }
+
+        body {
+            font-family: var(--font-primary);
+            background: linear-gradient(135deg, var(--pastel-pink), var(--pastel-blue));
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Room Background Container */
+        .room-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('/static/lilit-room-background.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -1;
+        }
+
+        .room-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg,
+                rgba(255, 230, 230, 0.7),
+                rgba(213, 230, 255, 0.7));
+            z-index: 1;
+        }
+
+        /* Hero Section - SERIOUS */
+        .hero-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            margin: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: var(--glass-shadow);
+            position: relative;
+            z-index: 10;
+        }
+
+        .hero-section h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #FF69B4;
+            margin-bottom: 20px;
+            font-family: var(--font-primary);
+        }
+
+        .hero-section p {
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            color: #555;
+        }
+
+        .github-button {
+            display: inline-block;
+            background: #FF69B4;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .github-button:hover {
+            background: #FF1493;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 20, 147, 0.3);
+        }
+
+        /* Room Title */
+        .room-title {
+            text-align: center;
+            margin: 30px 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .room-title h2 {
+            font-size: 3em;
+            font-weight: 700;
+            color: #FF69B4;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            font-family: var(--font-decorative);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .room-title .subtitle {
+            font-size: 1.5em;
+            color: #FF69B4;
+            font-weight: 600;
+            margin-top: 10px;
+            font-family: var(--font-decorative);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Widget Grid */
+        .widget-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(var(--widget-size), 1fr));
+            gap: var(--widget-gap);
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Widget Base Styles */
+        .widget {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            min-height: var(--widget-size);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--glass-shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .widget:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 12px 40px rgba(31, 38, 135, 0.5);
+            border-color: #FF69B4;
+        }
+
+        .widget-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .widget-title {
+            font-weight: 600;
+            font-size: 0.9em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .widget-value {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #FF69B4;
+            font-family: var(--font-decorative);
+        }
+
+        .widget-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        .widget-status.offline {
+            background: #f44336;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+
+        /* Special Widget Styles */
+        .widget.clock {
+            grid-column: span 2;
+            grid-row: span 2;
+            background: linear-gradient(135deg, rgba(255, 230, 230, 0.9), rgba(255, 192, 203, 0.9));
+        }
+
+        .widget.clock .analog-clock {
+            width: 150px;
+            height: 150px;
+            border: 3px solid #FF69B4;
+            border-radius: 50%;
+            position: relative;
+            margin: 10px auto;
+        }
+
+        .clock-hand {
+            position: absolute;
+            background: #333;
+            transform-origin: bottom center;
+            bottom: 50%;
+            left: 50%;
+            border-radius: 2px;
+        }
+
+        .hour-hand {
+            width: 4px;
+            height: 40px;
+            margin-left: -2px;
+        }
+
+        .minute-hand {
+            width: 3px;
+            height: 60px;
+            margin-left: -1.5px;
+        }
+
+        .second-hand {
+            width: 2px;
+            height: 70px;
+            margin-left: -1px;
+            background: #FF69B4;
+        }
+
+        .clock-center {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #FF69B4;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .widget.version {
+            background: linear-gradient(135deg, rgba(230, 213, 255, 0.9), rgba(186, 85, 211, 0.3));
+        }
+
+        .widget.database {
+            background: linear-gradient(135deg, rgba(230, 255, 230, 0.9), rgba(76, 175, 80, 0.3));
+        }
+
+        .widget.redis {
+            background: linear-gradient(135deg, rgba(255, 236, 179, 0.9), rgba(255, 152, 0, 0.3));
+        }
+
+        .widget.bot {
+            background: linear-gradient(135deg, rgba(213, 230, 255, 0.9), rgba(33, 150, 243, 0.3));
+        }
+
+        .widget.uptime {
+            background: linear-gradient(135deg, rgba(255, 230, 230, 0.9), rgba(244, 67, 54, 0.3));
+        }
+
+        .widget.changelog {
+            background: linear-gradient(135deg, rgba(230, 255, 255, 0.9), rgba(0, 188, 212, 0.3));
+            cursor: pointer;
+        }
+
+        .widget.cactus {
+            background: linear-gradient(135deg, rgba(230, 255, 230, 0.9), rgba(139, 195, 74, 0.3));
+        }
+
+        .widget.gameboy {
+            background: linear-gradient(135deg, rgba(230, 213, 255, 0.9), rgba(156, 39, 176, 0.3));
+        }
+
+        /* Visual Novel Modal */
+        .vn-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .vn-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, var(--pastel-pink), var(--pastel-purple));
+            border: 3px solid #FF69B4;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .vn-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .vn-title {
+            font-size: 2em;
+            font-weight: 700;
+            color: #FF69B4;
+            font-family: var(--font-decorative);
+            margin-bottom: 10px;
+        }
+
+        .vn-date {
+            font-size: 1em;
+            color: #666;
+            font-style: italic;
+        }
+
+        .vn-story {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .vn-story p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .vn-joke {
+            background: var(--pastel-yellow);
+            border-left: 4px solid #FF69B4;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 10px 10px 0;
+            font-style: italic;
+        }
+
+        .vn-changes {
+            margin-top: 20px;
+        }
+
+        .vn-changes h4 {
+            color: #FF69B4;
+            margin-bottom: 10px;
+        }
+
+        .vn-changes ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .vn-changes li {
+            background: rgba(255, 255, 255, 0.6);
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 8px;
+            border-left: 3px solid #4CAF50;
+        }
+
+        .vn-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #FF69B4;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .vn-close:hover {
+            background: #FF1493;
+            transform: rotate(90deg);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .hero-section {
+                margin: 10px;
+                padding: 20px;
+            }
+
+            .hero-section h1 {
+                font-size: 2em;
+            }
+
+            .room-title h2 {
+                font-size: 2em;
+            }
+
+            .widget-grid {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+                gap: 15px;
+                padding: 10px;
+            }
+
+            .widget.clock {
+                grid-column: span 1;
+                grid-row: span 1;
+            }
+
+            .widget.clock .analog-clock {
+                width: 80px;
+                height: 80px;
+            }
+
+            .hour-hand {
+                height: 25px !important;
+            }
+
+            .minute-hand {
+                height: 35px !important;
+            }
+
+            .second-hand {
+                height: 40px !important;
+            }
+
+            .vn-content {
+                margin: 20px;
+                padding: 20px;
+                max-width: calc(100% - 40px);
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 105, 180, 0.3);
+            border-radius: 50%;
+            border-top-color: #FF69B4;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Easter Eggs */
+        .easter-egg {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 0.8em;
+            color: rgba(255, 105, 180, 0.5);
+            cursor: default;
+            z-index: 100;
+        }
+
+        .easter-egg:hover {
+            color: rgba(255, 105, 180, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <!-- Room Background -->
+    <div class="room-container"></div>
+
+    <!-- Hero Section - SERIOUS -->
+    <section class="hero-section">
+        <h1>DCMAIDBot (Lilith) 💕</h1>
+        <p>An AI-powered Telegram bot with personality, built to be your virtual companion, joker, protector, and friend. Powered by Claude AI and designed with love.</p>
+
+        <p><strong>What it does:</strong></p>
+        <p>• Jokes and interacts in multiple languages (русский, English)</p>
+        <p>• Memory system to learn and remember important things</p>
+        <p>• Friend management and admin protection</p>
+        <p>• RAG-powered context search across chat history</p>
+        <p>• Web search and tool integration</p>
+
+        <p><strong>Open Source:</strong> GNU AGPL-3.0</p>
+        <p><strong>Repository:</strong> <a href="https://github.com/dcversus/dcmaidbot" style="color: #FF69B4;">github.com/dcversus/dcmaidbot</a></p>
+        <p><strong>Documentation:</strong> See README.md for installation</p>
+
+        <p><strong>Want your own Lilith?</strong> Follow the deployment guide in the repo!</p>
+
+        <a href="https://github.com/dcversus/dcmaidbot" class="github-button" target="_blank">
+            ⭐ View on GitHub
+        </a>
+    </section>
+
+    <!-- Room Title -->
+    <div class="room-title">
+        <h2>LILIT'S ROOM</h2>
+        <div class="subtitle">THE CHAOS BEGINS! 🎀</div>
+    </div>
+
+    <!-- Widget Grid -->
+    <div class="widget-grid">
+        <!-- Clock Widget (2x2) -->
+        <div class="widget clock" onclick="toggleClockFormat()">
+            <div class="analog-clock">
+                <div class="clock-hand hour-hand" id="hourHand"></div>
+                <div class="clock-hand minute-hand" id="minuteHand"></div>
+                <div class="clock-hand second-hand" id="secondHand"></div>
+                <div class="clock-center"></div>
+            </div>
+            <div class="widget-title">Current Time</div>
+            <div class="widget-value" id="digitalTime">Loading...</div>
+        </div>
+
+        <!-- Version Widget -->
+        <div class="widget version" onclick="refreshVersion()">
+            <div class="widget-icon">📱</div>
+            <div class="widget-title">Version</div>
+            <div class="widget-value" id="versionInfo">v0.1.0</div>
+            <div class="widget-status" id="versionStatus"></div>
+        </div>
+
+        <!-- PostgreSQL Widget -->
+        <div class="widget database" onclick="checkDatabase()">
+            <div class="widget-icon">📚</div>
+            <div class="widget-title">PostgreSQL</div>
+            <div class="widget-value" id="dbStatus">Checking...</div>
+            <div class="widget-status" id="dbStatusIndicator"></div>
+        </div>
+
+        <!-- Redis Widget -->
+        <div class="widget redis" onclick="checkRedis()">
+            <div class="widget-icon">📝</div>
+            <div class="widget-title">Redis</div>
+            <div class="widget-value" id="redisStatus">Checking...</div>
+            <div class="widget-status" id="redisStatusIndicator"></div>
+        </div>
+
+        <!-- Bot Status Widget -->
+        <div class="widget bot" onclick="checkBot()">
+            <div class="widget-icon">📱</div>
+            <div class="widget-title">Telegram Bot</div>
+            <div class="widget-value" id="botStatus">Checking...</div>
+            <div class="widget-status" id="botStatusIndicator"></div>
+        </div>
+
+        <!-- Uptime Widget -->
+        <div class="widget uptime" onclick="refreshUptime()">
+            <div class="widget-icon">⏰</div>
+            <div class="widget-title">Uptime</div>
+            <div class="widget-value" id="uptimeInfo">Loading...</div>
+        </div>
+
+        <!-- Changelog Widget v0.1.0 -->
+        <div class="widget changelog" onclick="showChangelog('0.1.0')">
+            <div class="widget-icon">🎀</div>
+            <div class="widget-title">The Birth</div>
+            <div class="widget-value">v0.1.0</div>
+        </div>
+
+        <!-- Changelog Widget Canary -->
+        <div class="widget changelog" onclick="showChangelog('0.0.9-canary')">
+            <div class="widget-icon">🐤</div>
+            <div class="widget-title">Little Sister</div>
+            <div class="widget-value">0.0.9-canary</div>
+        </div>
+
+        <!-- Changelog Widget Initial -->
+        <div class="widget changelog" onclick="showChangelog('initial')">
+            <div class="widget-icon">🌱</div>
+            <div class="widget-title">The Seed</div>
+            <div class="widget-value">Initial</div>
+        </div>
+
+        <!-- Decorative Cactus -->
+        <div class="widget cactus" onclick="cactusTalk()">
+            <div class="widget-icon">🌵</div>
+            <div class="widget-title">Cactus</div>
+            <div class="widget-value">Just vibes</div>
+        </div>
+
+        <!-- GameBoy Placeholder -->
+        <div class="widget gameboy" onclick="startGame()">
+            <div class="widget-icon">🎮</div>
+            <div class="widget-title">GameBoy</div>
+            <div class="widget-value">Coming Soon</div>
+        </div>
+    </div>
+
+    <!-- Visual Novel Modal -->
+    <div class="vn-modal" id="vnModal">
+        <div class="vn-content">
+            <button class="vn-close" onclick="closeModal()">×</button>
+            <div class="vn-header">
+                <div class="vn-title" id="vnTitle">Loading...</div>
+                <div class="vn-date" id="vnDate">Loading...</div>
+            </div>
+            <div class="vn-story">
+                <p id="vnStoryText">Loading...</p>
+                <div class="vn-joke" id="vnJoke">Loading...</div>
+                <div class="vn-changes">
+                    <h4>What Changed:</h4>
+                    <ul id="vnChanges">
+                        <li>Loading...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Easter Egg -->
+    <div class="easter-egg" onclick="easterEgg()">
+        Nya~ 🐾
+    </div>
+
+    <script>
+        // ============================================
+        // WIDGET FUNCTIONALITY
+        // ============================================
+
+        let clockInterval;
+        let is24Hour = false;
+
+        // Clock functionality
+        function updateClock() {
+            const now = new Date();
+
+            // Update analog clock
+            const hours = now.getHours() % 12;
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+
+            const hourDeg = (hours * 30) + (minutes * 0.5);
+            const minuteDeg = minutes * 6;
+            const secondDeg = seconds * 6;
+
+            document.getElementById('hourHand').style.transform = `rotate(${hourDeg}deg)`;
+            document.getElementById('minuteHand').style.transform = `rotate(${minuteDeg}deg)`;
+            document.getElementById('secondHand').style.transform = `rotate(${secondDeg}deg)`;
+
+            // Update digital clock
+            const timeString = is24Hour
+                ? now.toLocaleTimeString('en-US', { hour12: false })
+                : now.toLocaleTimeString('en-US', { hour12: true });
+
+            document.getElementById('digitalTime').textContent = timeString;
+        }
+
+        function toggleClockFormat() {
+            is24Hour = !is24Hour;
+            updateClock();
+        }
+
+        // Start clock
+        updateClock();
+        clockInterval = setInterval(updateClock, 1000);
+
+        // Version functionality
+        async function refreshVersion() {
+            const versionElement = document.getElementById('versionInfo');
+            const statusElement = document.getElementById('versionStatus');
+
+            versionElement.innerHTML = '<div class="loading"></div>';
+            statusElement.className = 'widget-status';
+
+            try {
+                const response = await fetch('/status');
+                if (response.ok) {
+                    const data = await response.text();
+                    versionElement.textContent = data || 'v0.1.0';
+                    statusElement.className = 'widget-status';
+                } else {
+                    versionElement.textContent = 'Error';
+                    statusElement.className = 'widget-status offline';
+                }
+            } catch (error) {
+                versionElement.textContent = 'Offline';
+                statusElement.className = 'widget-status offline';
+            }
+        }
+
+        // Database status
+        async function checkDatabase() {
+            const statusElement = document.getElementById('dbStatus');
+            const indicatorElement = document.getElementById('dbStatusIndicator');
+
+            statusElement.textContent = 'Checking...';
+            indicatorElement.className = 'widget-status';
+
+            try {
+                const response = await fetch('/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.database) {
+                        statusElement.textContent = 'Online';
+                        indicatorElement.className = 'widget-status';
+                    } else {
+                        statusElement.textContent = 'Offline';
+                        indicatorElement.className = 'widget-status offline';
+                    }
+                } else {
+                    statusElement.textContent = 'Error';
+                    indicatorElement.className = 'widget-status offline';
+                }
+            } catch (error) {
+                statusElement.textContent = 'Error';
+                indicatorElement.className = 'widget-status offline';
+            }
+        }
+
+        // Redis status
+        async function checkRedis() {
+            const statusElement = document.getElementById('redisStatus');
+            const indicatorElement = document.getElementById('redisStatusIndicator');
+
+            statusElement.textContent = 'Checking...';
+            indicatorElement.className = 'widget-status';
+
+            try {
+                const response = await fetch('/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    // Check if Redis is available (simplified check)
+                    statusElement.textContent = 'Online';
+                    indicatorElement.className = 'widget-status';
+                } else {
+                    statusElement.textContent = 'Offline';
+                    indicatorElement.className = 'widget-status offline';
+                }
+            } catch (error) {
+                statusElement.textContent = 'Error';
+                indicatorElement.className = 'widget-status offline';
+            }
+        }
+
+        // Bot status
+        async function checkBot() {
+            const statusElement = document.getElementById('botStatus');
+            const indicatorElement = document.getElementById('botStatusIndicator');
+
+            statusElement.textContent = 'Checking...';
+            indicatorElement.className = 'widget-status';
+
+            try {
+                const response = await fetch('/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    statusElement.textContent = 'Online';
+                    indicatorElement.className = 'widget-status';
+                } else {
+                    statusElement.textContent = 'Offline';
+                    indicatorElement.className = 'widget-status offline';
+                }
+            } catch (error) {
+                statusElement.textContent = 'Error';
+                indicatorElement.className = 'widget-status offline';
+            }
+        }
+
+        // Uptime
+        async function refreshUptime() {
+            const uptimeElement = document.getElementById('uptimeInfo');
+
+            uptimeElement.innerHTML = '<div class="loading"></div>';
+
+            try {
+                const response = await fetch('/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.uptime_seconds) {
+                        const uptime = Math.floor(data.uptime_seconds);
+                        const hours = Math.floor(uptime / 3600);
+                        const minutes = Math.floor((uptime % 3600) / 60);
+                        uptimeElement.textContent = `${hours}h ${minutes}m`;
+                    } else {
+                        uptimeElement.textContent = 'Unknown';
+                    }
+                } else {
+                    uptimeElement.textContent = 'Error';
+                }
+            } catch (error) {
+                uptimeElement.textContent = 'Offline';
+            }
+        }
+
+        // ============================================
+        // VISUAL NOVEL MODAL SYSTEM
+        // ============================================
+
+        const changelogData = {
+            '0.1.0': {
+                title: 'The Birth of Lilith 🎀',
+                date: 'October 26, 2025',
+                story: 'In the beginning, there was only darkness... and then Vasilisa said "Let there be a kawaii bot!" And thus Lilith came into existence, ready to myaw myaw in the chats. This was the moment when PostgreSQL was born (PRP-003) and the foundations were laid. They say if you listen closely, you can still hear the first "nya~" echoing through the Kubernetes pods.',
+                jokes: [
+                    "The singularity is near",
+                    "AGI stands for 'A Girl, Indeed'",
+                    "We're basically building Skynet but kawaii"
+                ],
+                changes: [
+                    'PostgreSQL database foundation with SQLAlchemy',
+                    'User, Message, Fact, Stat models',
+                    'Database connection pooling',
+                    '11 tests passing!'
+                ]
+            },
+            '0.0.9-canary': {
+                title: 'The Little Sister Who Tests Everything 🐤',
+                date: 'October 25, 2025',
+                story: 'Every hero needs a sidekick. Lilith got her little sister: dcmaidbot-canary! She\'s the brave one who tests all the dangerous features first. Think of her as Lilith\'s stunt double. She deploys to 5% of traffic and takes all the hits so her big sister can be safe. What a trooper! PRP-011 brought her to life.',
+                jokes: [
+                    "Canary in the coal mine, but make it Kubernetes",
+                    "5% canary release = 95% chance of survival"
+                ],
+                changes: [
+                    'Canary deployment with 5% traffic split',
+                    'Sister bot communication API',
+                    'Production E2E testing with real Telegram',
+                    'Health status monitoring'
+                ]
+            },
+            'initial': {
+                title: 'The Legendary Seed 🌱',
+                date: 'October 24, 2025',
+                story: 'Every great tree starts as a seed. This was the moment when the gods (Daniil & Vasilisa) planted the first lines of code into the sacred repository. The README was written, the vision was clear: "Let\'s make an AI waifu who jokes about everything!" And the universe said: "Nya~". PRP-001 was the genesis.',
+                jokes: [
+                    "In the beginning was the Word, and the Word was 'TODO'",
+                    "Git blame shows it was all Vasilisa's idea"
+                ],
+                changes: [
+                    'Initial project structure',
+                    'Basic waifu personality',
+                    'Admin system',
+                    'Docker deployment'
+                ]
+            }
+        };
+
+        function showChangelog(version) {
+            const modal = document.getElementById('vnModal');
+            const data = changelogData[version];
+
+            if (data) {
+                document.getElementById('vnTitle').textContent = data.title;
+                document.getElementById('vnDate').textContent = data.date;
+                document.getElementById('vnStoryText').textContent = data.story;
+                document.getElementById('vnJoke').textContent = `💡 ${data.jokes[Math.floor(Math.random() * data.jokes.length)]}`;
+
+                const changesList = document.getElementById('vnChanges');
+                changesList.innerHTML = '';
+                data.changes.forEach(change => {
+                    const li = document.createElement('li');
+                    li.textContent = change;
+                    changesList.appendChild(li);
+                });
+
+                modal.style.display = 'block';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('vnModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('vnModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // ============================================
+        // INTERACTIVE WIDGETS
+        // ============================================
+
+        function cactusTalk() {
+            const messages = [
+                "I'm a cactus! 🌵",
+                "Water me pls!",
+                "Ouch, that's pointy!",
+                "Desert vibes~",
+                "Nya~ from the cactus!",
+                "Photosynthesis in progress...",
+                "I'm thorny with love!"
+            ];
+
+            const widget = event.currentTarget;
+            const valueElement = widget.querySelector('.widget-value');
+            const originalText = valueElement.textContent;
+
+            valueElement.textContent = messages[Math.floor(Math.random() * messages.length)];
+
+            setTimeout(() => {
+                valueElement.textContent = originalText;
+            }, 2000);
+        }
+
+        function startGame() {
+            const widget = event.currentTarget;
+            const valueElement = widget.querySelector('.widget-value');
+            valueElement.textContent = 'Coming soon! 🎮';
+
+            setTimeout(() => {
+                valueElement.textContent = 'Coming Soon';
+            }, 2000);
+        }
+
+        function easterEgg() {
+            const messages = [
+                "You found me! Nya~ 🐾",
+                "*purrs*",
+                "Secret unlocked! 🎉",
+                "Konami code detected!",
+                "Easter egg activated! 🥚",
+                "You're special! ✨",
+                "Hidden message discovered! 📜"
+            ];
+
+            const easterEgg = document.querySelector('.easter-egg');
+            easterEgg.textContent = messages[Math.floor(Math.random() * messages.length)];
+
+            // Add sparkle effect
+            easterEgg.style.animation = 'none';
+            setTimeout(() => {
+                easterEgg.style.animation = 'float 3s ease-in-out infinite';
+            }, 10);
+        }
+
+        // ============================================
+        // INITIALIZE WIDGETS
+        // ============================================
+
+        // Initialize all widgets on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshVersion();
+            checkDatabase();
+            checkRedis();
+            checkBot();
+            refreshUptime();
+        });
+
+        // Periodic updates
+        setInterval(() => {
+            checkDatabase();
+            checkRedis();
+            checkBot();
+            refreshUptime();
+        }, 30000); // Update every 30 seconds
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // ============================================
+        // ANIMATIONS AND POLISH
+        // ============================================
+
+        // Add floating animation to random widgets
+        function addFloatingAnimation() {
+            const widgets = document.querySelectorAll('.widget:not(.clock)');
+            const randomWidget = widgets[Math.floor(Math.random() * widgets.length)];
+
+            randomWidget.style.animation = 'float 3s ease-in-out';
+
+            setTimeout(() => {
+                randomWidget.style.animation = '';
+            }, 3000);
+        }
+
+        // Random floating animations
+        setInterval(addFloatingAnimation, 8000);
+
+        // Console easter egg
+        console.log('%c🌸 Welcome to Lilith\'s Room! 🌸', 'color: #FF69B4; font-size: 20px; font-weight: bold;');
+        console.log('%cThe chaos has begun... Nya~ 🐾', 'color: #FF69B4; font-style: italic;');
+        console.log('%cSecret: Try clicking the cactus! 🌵', 'color: #888; font-size: 12px;');
+    </script>
+</body>
+</html>

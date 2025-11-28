@@ -1,12 +1,13 @@
 """External Tools Service for PRP-009 - Web Search and HTTP Requests."""
 
+import contextlib
 import hashlib
 import json
 import logging
 import os
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 from urllib.parse import urlparse
 
 import httpx
@@ -42,7 +43,7 @@ class ToolService:
         num_results: int = 5,
         user_id: Optional[int] = None,
         chat_id: Optional[int] = None,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Perform web search and return top results with caching and rate limiting."""
 
         if not query or not query.strip():
@@ -106,9 +107,9 @@ class ToolService:
             await self.session.commit()
 
             logger.error(f"Web search failed: {e}")
-            return {"success": False, "error": f"Web search failed: {str(e)}"}
+            return {"success": False, "error": f"Web search failed: {e!s}"}
 
-    async def _serpapi_search(self, query: str, num_results: int) -> Dict[str, Any]:
+    async def _serpapi_search(self, query: str, num_results: int) -> dict[str, Any]:
         """Search using SerpAPI (paid, better results)."""
         try:
             from serpapi import GoogleSearch  # type: ignore
@@ -134,7 +135,7 @@ class ToolService:
             logger.warning("SerpAPI not available, falling back to DuckDuckGo")
             return await self._duckduckgo_search(query, num_results)
 
-    async def _duckduckgo_search(self, query: str, num_results: int) -> Dict[str, Any]:
+    async def _duckduckgo_search(self, query: str, num_results: int) -> dict[str, Any]:
         """Search using DuckDuckGo (free alternative)."""
         try:
             # Try using duckduckgo_search library first
@@ -166,11 +167,11 @@ class ToolService:
             try:
                 return await self._duckduckgo_fallback(query, num_results)
             except Exception:
-                return {"success": False, "error": f"Web search failed: {str(e)}"}
+                return {"success": False, "error": f"Web search failed: {e!s}"}
 
     async def _duckduckgo_fallback(
         self, query: str, num_results: int
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Fallback web search using direct HTML parsing."""
         from urllib.parse import quote_plus
 
@@ -185,36 +186,34 @@ class ToolService:
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
             }
 
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, headers=headers, timeout=10) as response:
-                    if response.status != 200:
-                        raise Exception(f"HTTP {response.status}")
+            async with (
+                aiohttp.ClientSession() as session,
+                session.get(url, headers=headers, timeout=10) as response,
+            ):
+                if response.status != 200:
+                    raise Exception(f"HTTP {response.status}")
 
-                    html = await response.text()
+                html = await response.text()
 
-                    # Parse HTML
-                    soup = BeautifulSoup(html, "html.parser")
-                    results = []
+                # Parse HTML
+                soup = BeautifulSoup(html, "html.parser")
+                results = []
 
-                    # Find result divs
-                    for result_div in soup.find_all("div", class_="result")[
-                        :num_results
-                    ]:
-                        # Extract title and link
-                        title_tag = result_div.find("a", class_="result__a")
-                        title = title_tag.get_text(strip=True) if title_tag else ""
-                        link = title_tag.get("href", "") if title_tag else ""
+                # Find result divs
+                for result_div in soup.find_all("div", class_="result")[:num_results]:
+                    # Extract title and link
+                    title_tag = result_div.find("a", class_="result__a")
+                    title = title_tag.get_text(strip=True) if title_tag else ""
+                    link = title_tag.get("href", "") if title_tag else ""
 
-                        # Extract snippet
-                        snippet_tag = result_div.find("a", class_="result__snippet")
-                        snippet = (
-                            snippet_tag.get_text(strip=True) if snippet_tag else ""
+                    # Extract snippet
+                    snippet_tag = result_div.find("a", class_="result__snippet")
+                    snippet = snippet_tag.get_text(strip=True) if snippet_tag else ""
+
+                    if title and link:
+                        results.append(
+                            {"title": title, "snippet": snippet, "url": link}
                         )
-
-                        if title and link:
-                            results.append(
-                                {"title": title, "snippet": snippet, "url": link}
-                            )
 
             return {
                 "query": query,
@@ -236,11 +235,11 @@ class ToolService:
         self,
         url: str,
         method: str = "GET",
-        headers: Optional[Dict[str, str]] = None,
+        headers: Optional[dict[str, str]] = None,
         body: Optional[str] = None,
         user_id: Optional[int] = None,
         chat_id: Optional[int] = None,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Make HTTP request to external API with validation and rate limiting."""
 
         if not url:
@@ -294,12 +293,10 @@ class ToolService:
             }
 
             # Try to parse as JSON
-            try:
+            with contextlib.suppress(Exception):
+                # Keep as text if not JSON
                 result["body"] = response.json()
                 result["is_json"] = True
-            except Exception:
-                # Keep as text if not JSON
-                pass
 
             # Update execution
             execution.response_data = json.dumps(
@@ -328,7 +325,7 @@ class ToolService:
             await self.session.commit()
 
             logger.error(f"HTTP request failed: {e}")
-            return {"success": False, "error": f"HTTP request failed: {str(e)}"}
+            return {"success": False, "error": f"HTTP request failed: {e!s}"}
 
     async def _is_allowed_url(self, url: str) -> bool:
         """Check if URL is in allowlist."""
@@ -389,7 +386,7 @@ class ToolService:
             raise ValueError(f"Rate limit exceeded: max 10 {tool_name} per minute")
 
     async def format_search_results(
-        self, query: str, results: List[Dict[str, str]]
+        self, query: str, results: list[dict[str, str]]
     ) -> str:
         """Format search results for LLM consumption."""
         try:
@@ -461,7 +458,7 @@ Return a clear summary."""
 
         except Exception as e:
             logger.error(f"Error parsing API response: {e}")
-            return f"Unable to parse response from {url}: {str(e)}"
+            return f"Unable to parse response from {url}: {e!s}"
 
     async def add_allowed_url(self, domain: str) -> bool:
         """Add domain to URL allowlist (admin only)."""
@@ -483,7 +480,7 @@ Return a clear summary."""
             logger.error(f"Error removing allowed URL: {e}")
             return False
 
-    async def get_allowed_urls(self) -> List[str]:
+    async def get_allowed_urls(self) -> list[str]:
         """Get all allowed domains."""
         try:
             allowlist = await self.redis_client.smembers("tool:url_allowlist")
@@ -497,7 +494,7 @@ Return a clear summary."""
         tool_name: Optional[str] = None,
         user_id: Optional[int] = None,
         days: int = 7,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Get tool usage statistics."""
         try:
             from datetime import datetime, timedelta

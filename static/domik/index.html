@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DCMaidBot Domik</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .nav {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .nav a {
+            display: inline-block;
+            margin: 0 10px;
+            padding: 8px 16px;
+            background-color: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .nav a:hover {
+            background-color: #45a049;
+        }
+        .content {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            border-left: 4px solid #4CAF50;
+        }
+        .timestamp {
+            font-size: 0.9em;
+            color: #666;
+            text-align: right;
+            margin-top: 10px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏠 DCMaidBot Domik</h1>
+
+        <div class="nav">
+            <a href="#home">Home</a>
+            <a href="#about">About</a>
+            <a href="#status">Status</a>
+            <a href="#tools">Tools</a>
+        </div>
+
+        <div id="home" class="content">
+            <h2>🏠 Welcome to Domik</h2>
+            <p>This is the editable home space for DCMaidBot tools and utilities.</p>
+            <p>Tools can read from and write to this space to store persistent information.</p>
+
+            <!-- Interactive form to send data to /event -->
+            <div style="margin: 20px 0; padding: 15px; background: #e8f5e8; border-radius: 4px;">
+                <h3>📝 Send Message to Bot</h3>
+                <div style="margin: 10px 0;">
+                    <input type="text" id="messageInput" placeholder="Enter your message here..."
+                           style="width: 70%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    <button onclick="sendMessage()"
+                            style="padding: 8px 16px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">
+                        Send to /event
+                    </button>
+                </div>
+                <div id="sendStatus" style="margin-top: 10px; font-size: 0.9em; color: #666;"></div>
+            </div>
+
+            <div class="timestamp">Last updated: <span id="last-updated">--</span></div>
+        </div>
+
+        <div id="about" class="content">
+            <h2>ℹ️ About Domik</h2>
+            <p><strong>Domik</strong> (Russian for "little house") is the file system interface for DCMaidBot tools.</p>
+            <p>It provides:</p>
+            <ul>
+                <li>📝 Persistent text storage</li>
+                <li>🔍 Search functionality</li>
+                <li>🛠️ Tool integration</li>
+                <li>📊 Status monitoring</li>
+            </ul>
+        </div>
+
+        <div id="status" class="content">
+            <h2>📊 System Status</h2>
+            <div id="status-info">
+                <p><strong>Bot Status:</strong> <span style="color: #4CAF50;">🟢 Online</span></p>
+                <p><strong>Tools Available:</strong> <span id="tools-count">--</span></p>
+                <p><strong>Files Stored:</strong> <span id="files-count">--</span></p>
+                <p><strong>Last Activity:</strong> <span id="last-activity">--</span></p>
+            </div>
+        </div>
+
+        <div id="tools" class="content">
+            <h2>🛠️ Available Tools</h2>
+            <div id="tools-list">
+                <ul>
+                    <li><strong>domik_tool:</strong> File system operations</li>
+                    <li><strong>events_tool:</strong> Event management</li>
+                    <li><strong>reminder_tool:</strong> Reminder scheduling</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🤖 DCMaidBot Domik - Managed by Lilith</p>
+            <p>Generated on: <span id="generated-time">--</span></p>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Telegram WebApp
+        let tg;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Telegram WebApp if available
+            if (window.Telegram) {
+                tg = window.Telegram.WebApp;
+                tg.ready();
+                tg.expand();
+
+                // Set theme colors
+                tg.setHeaderColor('#4CAF50');
+                tg.setBackgroundColor('#f5f5f5');
+
+                // Show back button
+                tg.BackButton.show();
+                tg.BackButton.onClick(() => {
+                    tg.close();
+                });
+
+                // Add Telegram user info to status
+                if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                    const user = tg.initDataUnsafe.user;
+                    updateUserInfo(user);
+                }
+            }
+
+            updateTimestamps();
+            setupEventHandlers();
+
+            // Update counts (placeholder values)
+            document.getElementById('tools-count').textContent = '3';
+            document.getElementById('files-count').textContent = '0';
+        });
+
+        function updateUserInfo(user) {
+            const statusInfo = document.getElementById('status-info');
+            if (statusInfo && user) {
+                const userRow = document.createElement('p');
+                userRow.innerHTML = `<strong>Telegram User:</strong> ${user.first_name} ${user.last_name || ''} (@${user.username || 'N/A'})`;
+                statusInfo.appendChild(userRow);
+            }
+        }
+
+        function setupEventHandlers() {
+            // Simple navigation handling
+            const navLinks = document.querySelectorAll('.nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href').substring(1);
+                    const targetElement = document.getElementById(targetId);
+                    if (targetElement) {
+                        targetElement.scrollIntoView({ behavior: 'smooth' });
+                    }
+                });
+            });
+
+            // Add click handlers for interactive elements
+            addContentEditableHandlers();
+        }
+
+        function addContentEditableHandlers() {
+            // Make content areas editable for admin users
+            const contents = document.querySelectorAll('.content');
+            contents.forEach(content => {
+                content.addEventListener('dblclick', function() {
+                    if (confirm('Make this section editable?')) {
+                        this.contentEditable = true;
+                        this.style.border = '2px dashed #4CAF50';
+                        this.style.padding = '10px';
+
+                        // Add save button
+                        const saveBtn = document.createElement('button');
+                        saveBtn.textContent = 'Save Changes';
+                        saveBtn.style.cssText = 'margin-top: 10px; padding: 8px 16px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;';
+                        saveBtn.onclick = () => saveContent(this, saveBtn);
+                        this.appendChild(saveBtn);
+                    }
+                });
+            });
+        }
+
+        function saveContent(contentElement, saveBtn) {
+            // Send event to bot about content change
+            sendEvent('domik_content_updated', {
+                section: contentElement.querySelector('h2').textContent,
+                content: contentElement.innerHTML
+            });
+
+            // Make content non-editable again
+            contentElement.contentEditable = false;
+            contentElement.style.border = '';
+            contentElement.style.padding = '15px';
+            saveBtn.remove();
+
+            // Show success message
+            if (tg) {
+                tg.showPopup({title: 'Success', message: 'Content saved successfully!'});
+            }
+        }
+
+        // Send message from input form to /event
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const status = document.getElementById('sendStatus');
+            const message = input.value.trim();
+
+            if (!message) {
+                status.textContent = '⚠️ Please enter a message';
+                status.style.color = '#f44336';
+                return;
+            }
+
+            status.textContent = '📤 Sending...';
+            status.style.color = '#2196F3';
+
+            fetch('/event', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    type: 'domik_webapp_message',
+                    data: {
+                        message: message,
+                        timestamp: new Date().toISOString(),
+                        source: 'domik_webapp'
+                    }
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Message sent successfully:', data);
+                status.textContent = `✅ Message sent! Event ID: ${data.event_id || 'N/A'}`;
+                status.style.color = '#4CAF50';
+                input.value = '';
+
+                // Show popup in Telegram if available
+                if (tg) {
+                    tg.showPopup({
+                        title: 'Success',
+                        message: 'Message sent to bot successfully!'
+                    });
+                }
+
+                // Clear status after 3 seconds
+                setTimeout(() => {
+                    status.textContent = '';
+                }, 3000);
+            })
+            .catch(error => {
+                console.error('Error sending message:', error);
+                status.textContent = `❌ Failed to send: ${error.message}`;
+                status.style.color = '#f44336';
+
+                if (tg) {
+                    tg.showPopup({
+                        title: 'Error',
+                        message: 'Failed to send message'
+                    });
+                }
+            });
+        }
+
+        // Handle Enter key in message input
+        document.addEventListener('DOMContentLoaded', function() {
+            const messageInput = document.getElementById('messageInput');
+            if (messageInput) {
+                messageInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        sendMessage();
+                    }
+                });
+            }
+        });
+
+        function sendEvent(eventName, payload) {
+            // Send event to bot via /events endpoint
+            fetch('/event', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    event: eventName,
+                    payload: payload
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Event sent successfully:', data);
+            })
+            .catch(error => {
+                console.error('Error sending event:', error);
+                if (tg) {
+                    tg.showPopup({title: 'Error', message: 'Failed to save content'});
+                }
+            });
+        }
+
+        // Update timestamps
+        function updateTimestamps() {
+            const now = new Date();
+            const formatted = now.toLocaleString();
+
+            const lastUpdated = document.getElementById('last-updated');
+            const generatedTime = document.getElementById('generated-time');
+            const lastActivity = document.getElementById('last-activity');
+
+            if (lastUpdated) lastUpdated.textContent = formatted;
+            if (generatedTime) generatedTime.textContent = formatted;
+            if (lastActivity) lastActivity.textContent = formatted;
+        }
+
+        // Update timestamps every minute
+        setInterval(updateTimestamps, 60000);
+    </script>
+</body>
+</html>

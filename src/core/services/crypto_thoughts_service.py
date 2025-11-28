@@ -12,7 +12,7 @@ import time
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 import aiohttp
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,7 +54,7 @@ class CryptoNewsItem:
     pub_date: str
     link: str
     description: str
-    categories: List[str]
+    categories: list[str]
 
 
 @dataclass
@@ -65,8 +65,8 @@ class CryptoThought:
     market_analysis: str
     irrational_behavior: str
     uncomfortable_truth: str
-    market_data_summary: Dict[str, Any]
-    news_summary: List[str]
+    market_data_summary: dict[str, Any]
+    news_summary: list[str]
     confidence_score: float
     therapeutic_tone: str
     processing_time_seconds: float
@@ -177,7 +177,7 @@ Be childlish but shy and educational, like mama explaining complicated money stu
 
     async def _fetch_market_data(
         self, force_refresh: bool = False
-    ) -> List[CryptoMarketData]:
+    ) -> list[CryptoMarketData]:
         """Fetch cryptocurrency market data from CoinGecko API.
 
         Returns:
@@ -201,10 +201,12 @@ Be childlish but shy and educational, like mama explaining complicated money stu
                 "price_change_percentage": "24h",
             }
 
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, params=params) as response:
-                    response.raise_for_status()
-                    data = await response.json()
+            async with (
+                aiohttp.ClientSession() as session,
+                session.get(url, params=params) as response,
+            ):
+                response.raise_for_status()
+                data = await response.json()
 
             # Convert to data objects
             market_data = []
@@ -253,7 +255,7 @@ Be childlish but shy and educational, like mama explaining complicated money stu
 
     async def _fetch_crypto_news(
         self, force_refresh: bool = False
-    ) -> List[CryptoNewsItem]:
+    ) -> list[CryptoNewsItem]:
         """Fetch cryptocurrency news from Cointelegraph RSS.
 
         Returns:
@@ -267,10 +269,12 @@ Be childlish but shy and educational, like mama explaining complicated money stu
                 return [CryptoNewsItem(**item) for item in news_data]
 
             # Fetch RSS feed
-            async with aiohttp.ClientSession() as session:
-                async with session.get(self.cointelegraph_rss_url) as response:
-                    response.raise_for_status()
-                    rss_content = await response.text()
+            async with (
+                aiohttp.ClientSession() as session,
+                session.get(self.cointelegraph_rss_url) as response,
+            ):
+                response.raise_for_status()
+                rss_content = await response.text()
 
             # Parse XML
             root = ET.fromstring(rss_content)
@@ -309,10 +313,11 @@ Be childlish but shy and educational, like mama explaining complicated money stu
                 )
 
                 # Extract categories
-                categories = []
-                for category in item.findall("category"):
-                    if category.text:
-                        categories.append(category.text)
+                categories = [
+                    category.text
+                    for category in item.findall("category")
+                    if category.text
+                ]
 
                 news_items.append(
                     CryptoNewsItem(
@@ -339,8 +344,8 @@ Be childlish but shy and educational, like mama explaining complicated money stu
             return []
 
     async def _generate_therapist_analysis(
-        self, market_data: List[CryptoMarketData], news_data: List[CryptoNewsItem]
-    ) -> Dict[str, Any]:
+        self, market_data: list[CryptoMarketData], news_data: list[CryptoNewsItem]
+    ) -> dict[str, Any]:
         """Generate crypto therapist analysis using LLM.
 
         Args:
@@ -436,8 +441,8 @@ LATEST NEWS:
             return await self._generate_fallback_analysis(market_data, news_data)
 
     async def _generate_fallback_analysis(
-        self, market_data: List[CryptoMarketData], news_data: List[CryptoNewsItem]
-    ) -> Dict[str, Any]:
+        self, market_data: list[CryptoMarketData], _news_data: list[CryptoNewsItem]
+    ) -> dict[str, Any]:
         """Generate fallback analysis when LLM is not available.
 
         Args:
@@ -472,7 +477,7 @@ LATEST NEWS:
             "tokens_used": 0,
         }
 
-    def _prepare_market_summary(self, market_data: List[CryptoMarketData]) -> str:
+    def _prepare_market_summary(self, market_data: list[CryptoMarketData]) -> str:
         """Prepare market data summary for LLM.
 
         Args:
@@ -506,7 +511,7 @@ LATEST NEWS:
 
         return summary
 
-    def _prepare_news_summary(self, news_data: List[CryptoNewsItem]) -> str:
+    def _prepare_news_summary(self, news_data: list[CryptoNewsItem]) -> str:
         """Prepare news summary for LLM.
 
         Args:
@@ -526,8 +531,8 @@ LATEST NEWS:
         return summary
 
     def _summarize_market_data(
-        self, market_data: List[CryptoMarketData]
-    ) -> Dict[str, Any]:
+        self, market_data: list[CryptoMarketData]
+    ) -> dict[str, Any]:
         """Create summary of market data for storage.
 
         Args:
@@ -641,7 +646,7 @@ LATEST NEWS:
             tokens_used=0,
         )
 
-    async def get_crypto_thoughts_status(self) -> Dict[str, Any]:
+    async def get_crypto_thoughts_status(self) -> dict[str, Any]:
         """Get current status of crypto thoughts system.
 
         Returns:

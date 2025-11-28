@@ -1,0 +1,433 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dcmaidbot"
+version = "0.5.0"
+description = "AI-powered Discord/Telegram maid bot with memory and tools"
+authors = [{name = "dcversus", email = "dcversus@gmail.com"}]
+license = {text = "MIT"}
+readme = "README.md"
+requires-python = ">=3.9"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+]
+
+dependencies = [
+    # Core Async & Web
+    "aiohttp>=3.11.10",
+    "aiofiles>=24.1.0",
+    "python-dotenv>=1.0.0",
+    "python-multipart>=0.0.6",
+
+    # Database & ORM
+    "sqlalchemy[asyncio]>=2.0.34",
+    "asyncpg>=0.30.0",
+    "psycopg[binary]>=3.2.0",
+    "alembic>=1.13.0",
+    "aiosqlite>=0.20.0",
+
+    # AI & ML Libraries
+    "anthropic>=0.34.2",
+    "openai>=1.45.0",
+    "sentence-transformers>=2.7.0",
+    "numpy>=1.26.0",
+    "scikit-learn>=1.5.0",
+    "pillow>=10.4.0",
+
+    # Vector & Search
+    "pgvector>=0.3.0",
+    "chromadb>=0.5.0",
+
+    # Framework & API
+    "fastapi>=0.115.0",
+    "pydantic>=2.8.2",
+    "uvicorn[standard]>=0.32.0",
+    "bleach>=6.1.0",
+    "markdown>=3.7.0",
+
+    # Messaging Platforms
+    "aiogram>=3.16.0",
+    "discord.py>=2.4.0",
+    "discord-py-interactions>=5.0.0",
+    "pyrogram[fast]>=2.0.0",
+    "tgcrypto>=1.2.0",
+
+    # Redis & Cache
+    "redis>=5.1.0",
+    "aioredis>=2.0.1",
+
+    # External Tools & APIs
+    "httpx>=0.27.0",
+    "google-search-results>=2.4.2",
+    "requests>=2.32.0",
+    "replicate>=0.31.0",
+    "duckduckgo-search>=6.2.0",
+
+    # Scheduling
+    "apscheduler>=3.10.0",
+
+    # Image & Media
+    "pillow>=10.4.0",
+    "numpy>=1.26.0",
+
+    # Analytics & Observability
+    "prometheus-client>=0.20.0",
+    "langsmith>=0.1.0",
+    "structlog>=24.1.0",
+
+    # Testing (core)
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "pytest-playwright>=0.5.0",
+    "playwright>=1.44.0",
+
+    # Development Tools
+    "greenlet>=3.1.0",
+    "types-Markdown>=3.6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    # Type checking
+    "mypy>=1.11.0",
+    "ruff>=0.6.0",
+
+    # Code formatting
+    "black>=24.4.0",
+    "isort>=5.13.0",
+
+    # Git hooks
+    "pre-commit>=3.8.0",
+
+    # Type stubs
+    "types-Markdown>=3.6.0",
+    "types-redis>=4.6.0",
+    "types-requests>=2.32.0",
+
+    # Development tools
+    "ipython>=8.26.0",
+    "jupyter>=1.0.0",
+]
+test = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "pytest-mock>=3.14.0",
+    "pytest-xdist>=3.6.0",
+    "httpx>=0.27.0",
+    "factory-boy>=3.3.0",
+    "faker>=30.0.0",
+]
+lint = [
+    "mypy>=1.11.0",
+    "ruff>=0.6.0",
+    "black>=24.4.0",
+    "isort>=5.13.0",
+    "pyright>=1.1.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+# Test markers
+markers = [
+    "integration: E2E integration tests with real LLM and /call endpoint",
+    "slow: Tests that take longer than 5 seconds",
+    "llm_judge: Tests that use LLM-as-judge validation",
+    "requires_openai: Tests that require OPENAI_API_KEY (run in pre-commit, skipped in CI)",
+    "manual: Manual tests that require human intervention",
+    "pre_release: Tests for pre-release validation",
+    "post_release: Tests for post-release validation",
+    # PRP-specific markers for better test organization
+    "prp001: Tests for PRP-001 infrastructure setup",
+    "prp002: Tests for PRP-002 call endpoint",
+    "prp003: Tests for PRP-003 database foundation",
+    "prp004: Tests for PRP-004 basic bot functionality",
+    "prp005: Tests for PRP-005 memory system",
+    "prp006: Tests for PRP-006 tool executor",
+    "prp007: Tests for PRP-007 semantic search",
+    "prp008: Tests for PRP-008 services",
+    "prp009: Tests for PRP-009 LLM judge",
+    "prp010: Tests for PRP-010 analytics",
+    "prp011: Tests for PRP-011 performance",
+    "prp012: Tests for PRP-012 analytics integration",
+    "prp013: Tests for PRP-013 monitoring",
+    "prp014: Tests for PRP-014 notifications",
+    "prp015: Tests for PRP-015 deployment",
+    "prp016: Tests for PRP-016 security",
+    "prp017: Tests for PRP-017 RBAC",
+    "prp018: Tests for PRP-018 multi-platform",
+]
+
+[tool.ruff]
+# Exclude directories and files
+exclude = [
+    ".git",
+    "__pycache__",
+    "*.pyc",
+    ".venv",
+    "venv",
+    "dev-scripts",
+    "music",
+    "*.db",
+    "*.session",
+    "static/world",
+    "test_results",
+    "build",
+    "dist",
+]
+
+# Line length
+line-length = 88
+
+# Target Python version
+target-version = "py39"
+
+# Enable autofix
+fix = true
+
+[tool.ruff.lint]
+# Enable comprehensive rules
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "TCH", # flake8-type-checking
+    "ISC", # flake8-implicit-str-concat
+    "ICN", # flake8-import-conventions
+    "PIE", # flake8-pie
+    "PT",  # flake8-pytest-style
+    "Q",   # flake8-quotes
+    "RSE", # flake8-raise
+    "RET", # flake8-return
+    "TID", # flake8-tidy-imports
+    "ARG", # flake8-unused-arguments
+    "PTH", # flake8-use-pathlib
+    "PERF", # flake8-perf
+    "RUF", # ruff-specific rules
+]
+
+# Ignore specific rules that conflict with project style
+ignore = [
+    "E501",    # Line length handled by formatter
+    "B008",    # Do not perform function calls in argument defaults (conflicts with FastAPI)
+    "B904",    # Use raise from ... (optional for this project)
+    "SIM108",  # Use ternary operator instead of if-else-block (readability)
+    "PT011",   # pytest.raises too broad (sometimes necessary)
+    "RET505",  # Unnecessary elif after return (readability)
+    "PYI024", # Use typing_extensions.Any for compatibility
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.ruff.lint.per-file-ignores]
+# Test files can have relaxed rules
+"tests/**/*" = [
+    "B018",    # Found useless expression (common in tests)
+    "ARG001",  # Unused function argument (common in test fixtures)
+    "ARG002",  # Unused method argument (common in test fixtures)
+    "S101",    # Use of assert detected (common in tests)
+]
+
+# Main script can have relaxed rules for startup code
+"main.py" = [
+    "E402",    # Module level import not at top of file (common in conditional imports)
+]
+
+# Scripts can have relaxed imports
+"scripts/**/*" = [
+    "E402",    # Module level import not at top of file (common in scripts)
+]
+
+# Handler files can have relaxed imports due to docstrings
+"src/api/handlers/**/*" = [
+    "E402",    # Module level import not at top of file (common with module docstrings)
+]
+
+# Background services with intentional loop exception handling
+"src/core/services/global_chat_manager.py" = ["PERF203"]
+"src/core/services/memory_implicator.py" = ["PERF203"]
+"src/core/services/nudge_service.py" = ["PERF203"]
+"src/core/services/performance_manager.py" = ["PERF203"]
+"src/core/services/performance_service.py" = ["PERF203"]
+"src/core/services/prometheus_metrics_service.py" = ["PERF203"]
+
+# Services with intentional unused parameters (for API compatibility)
+"src/core/services/message_service.py" = ["ARG002"]
+"src/core/services/mood_service.py" = ["ARG002"]
+
+[tool.mypy]
+# Strict but practical configuration
+python_version = "3.9"
+strict = true
+
+# Core strict settings
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+warn_unreachable = true
+strict_equality = true
+strict_concatenate = true
+
+# More practical settings for Python 3.9 compatibility
+disallow_any_explicit = false          # Allow explicit Any types temporarily
+disallow_any_generics = false          # Allow Any in generics temporarily
+disallow_any_expr = false              # Allow Any expressions temporarily
+disallow_untyped_calls = false         # Allow untyped calls temporarily
+
+# Relaxed settings for better development experience
+disallow_subclassing_any = false       # Allow Any subclassing temporarily
+disallow_any_decorated = false         # Allow Any in decorators temporarily
+disallow_any_unimported = true         # Keep this for import errors
+
+# Error reporting and UX
+show_error_codes = true
+show_column_numbers = true
+show_error_context = true
+color_output = true
+error_summary = true
+pretty = true
+
+# Incremental checking for performance
+incremental = true
+cache_dir = ".mypy_cache"
+sqlite_cache = true
+
+# Import discovery and resolution
+namespace_packages = true
+explicit_package_bases = true
+follow_imports = "normal"
+follow_imports_for_stubs = true
+
+# STRICTEST MODE - All imports must be resolved
+ignore_missing_imports = false
+
+# Exclusions (cache, build, and external directories)
+exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+    "build",
+    "dist",
+    ".*\\.egg-info",
+]
+
+# External libraries with poor type support - keep essential overrides only
+[[tool.mypy.overrides]]
+module = [
+    "discord.*",
+    "aiogram.*",
+    "discord_py_interactions.*",
+    "openai.*",
+    "anthropic.*",
+    "replicate.*",
+    "google_search_results.*",
+    "chromadb.*",
+    "sentence_transformers.*",
+    "sklearn.*",
+    "prometheus_client.*",
+    "apscheduler.*",
+    "bleach.*",
+    "langsmith.*",
+    "structlog.*",
+    "psutil.*",
+    "factory_boy.*",
+    "faker.*",
+]
+ignore_missing_imports = true
+disallow_any_explicit = false
+disallow_any_generics = false
+check_untyped_defs = false
+warn_return_any = false
+
+# Well-typed external libraries - remove overrides
+# aiohttp, fastapi, uvicorn, pytest, asyncpg, sqlalchemy, alembic, redis, bleach, markdown now have good type support
+
+# Test files can be more permissive
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+check_untyped_defs = false
+
+# Scripts can be more permissive
+[[tool.mypy.overrides]]
+module = "scripts.*"
+disallow_untyped_defs = false
+
+# Complex data modules can use Any types
+[[tool.mypy.overrides]]
+module = [
+    "memory_tools",
+    "src.core.data.rpg_scenarios",
+    "src.core.tools.*",
+    "src.core.services.*",
+]
+disallow_any_explicit = false
+disallow_any_generics = false
+check_untyped_defs = false
+warn_return_any = false
+
+# Background and async services
+[[tool.mypy.overrides]]
+module = [
+    "src.background.*",
+    "src.communication.*",
+    "src.infrastructure.*",
+    "src.memory.*",
+    "src.messages.*",
+    "src.observability.*",
+    "src.users.*",
+]
+disallow_untyped_defs = false
+check_untyped_defs = false
+warn_return_any = false
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "*/tests/*",
+    "*/test_*",
+    "*/conftest.py",
+    "*/migrations/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+]
+show_missing = true
+precision = 2
+
+[tool.coverage.html]
+directory = "htmlcov"

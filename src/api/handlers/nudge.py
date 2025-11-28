@@ -64,7 +64,7 @@ async def nudge_handler(request: web.Request) -> web.Response:
     query_params = dict(request.rel_url.query)
 
     # Authenticate request
-    is_auth, user_id, auth_method = await unified_auth.authenticate_request(
+    is_auth, user_id, _auth_method = await unified_auth.authenticate_request(
         headers=headers,
         query_params=query_params,
         allow_master_key=True,
@@ -149,7 +149,7 @@ async def nudge_handler(request: web.Request) -> web.Response:
         return web.json_response(
             {
                 "status": "error",
-                "error": f"Failed to send message: {str(e)}",
+                "error": f"Failed to send message: {e!s}",
             },
             status=500,
         )

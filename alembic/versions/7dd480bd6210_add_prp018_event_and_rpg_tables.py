@@ -6,7 +6,7 @@ Create Date: 2025-11-01 10:00:00.000000
 
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
 import sqlalchemy as sa
 
@@ -14,14 +14,13 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7dd480bd6210"
-down_revision: Union[str, None] = "378df97e19bb"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str = "378df97e19bb"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def upgrade() -> None:
     """Create event collection and RPG system tables."""
-
     # Create api_keys table
     op.create_table(
         "api_keys",
@@ -104,7 +103,10 @@ def upgrade() -> None:
         sa.Column("game_master_id", sa.Integer(), nullable=False),
         sa.Column("scenario_template", sa.Text(), nullable=False),
         sa.Column(
-            "difficulty_level", sa.String(length=20), nullable=False, default="normal"
+            "difficulty_level",
+            sa.String(length=20),
+            nullable=False,
+            default="normal",
         ),
         sa.Column("current_step", sa.Integer(), nullable=False, default=1),
         sa.Column("max_players", sa.Integer(), nullable=False, default=4),
@@ -188,7 +190,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Drop event collection and RPG system tables."""
-
     # Drop tables in reverse order of creation
     op.drop_table("player_states")
     op.drop_table("game_sessions")

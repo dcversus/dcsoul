@@ -8,7 +8,7 @@ and mood adjustments.
 import json
 import logging
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from src.core.services.llm_service import get_llm_service
 
@@ -26,8 +26,8 @@ class EmotionalAnalysisService:
         message: str,
         user_id: int,
         is_admin: bool,
-        current_mood: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        current_mood: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
         """
         Perform multi-CoT emotional analysis of a message.
 
@@ -79,8 +79,8 @@ class EmotionalAnalysisService:
         message: str,
         user_id: int,
         is_admin: bool,
-        current_mood: Optional[Dict[str, Any]],
-    ) -> Dict[str, Any]:
+        current_mood: Optional[dict[str, Any]],
+    ) -> dict[str, Any]:
         """CoT 1: Classify emotions and initial impact."""
 
         admin_context = (
@@ -199,10 +199,10 @@ Return JSON:
     async def _cot_memory_analysis(
         self,
         message: str,
-        initial_analysis: Dict[str, Any],
-        user_id: int,
+        initial_analysis: dict[str, Any],
+        _user_id: int,
         is_admin: bool,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """CoT 2: Analyze memory creation and association needs."""
 
         initial_analysis.get("intent", "")
@@ -315,12 +315,12 @@ Return JSON:
 
     async def _cot_mood_adjustment(
         self,
-        message: str,
-        initial_analysis: Dict[str, Any],
-        memory_analysis: Dict[str, Any],
+        _message: str,
+        initial_analysis: dict[str, Any],
+        memory_analysis: dict[str, Any],
         is_admin: bool,
-        current_mood: Optional[Dict[str, Any]],
-    ) -> Dict[str, Any]:
+        current_mood: Optional[dict[str, Any]],
+    ) -> dict[str, Any]:
         """CoT 3: Calculate mood adjustments with protections."""
 
         current_valence = current_mood.get("valence", 0) if current_mood else 0
@@ -445,11 +445,11 @@ Return JSON:
     async def _cot_response_decision(
         self,
         message: str,
-        initial_analysis: Dict[str, Any],
-        memory_analysis: Dict[str, Any],
-        mood_adjustments: Dict[str, Any],
+        initial_analysis: dict[str, Any],
+        memory_analysis: dict[str, Any],
+        mood_adjustments: dict[str, Any],
         is_admin: bool,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """CoT 4: Decide on response and tone."""
 
         prompt = f"""Chain of Thought 4: Response Decision
@@ -552,7 +552,7 @@ Return JSON:
             return {"error": str(e), "should_respond": True, "tone_modifier": "neutral"}
 
     async def generate_mood_prompt_modifiers(
-        self, mood_state: Dict[str, Any], tone_modifier: str
+        self, mood_state: dict[str, Any], tone_modifier: str
     ) -> str:
         """Generate prompt modifiers based on mood and tone."""
 

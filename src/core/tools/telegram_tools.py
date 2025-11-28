@@ -43,7 +43,7 @@ class TelegramTools:
         parse_mode: str = "HTML",
         reply_markup: Optional[dict] = None,
         disable_web_page_preview: bool = False,
-        use_markdown_renderer: bool = True,
+        _use_markdown_renderer: bool = True,
     ) -> dict[str, Any]:
         """Send a message with rich formatting and keyboards."""
         try:
@@ -74,7 +74,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error sending Telegram message: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to send message: {str(e)}"}
+            return {"success": False, "error": f"Failed to send message: {e!s}"}
 
     async def send_rich_message_to_user(
         self,
@@ -122,7 +122,7 @@ class TelegramTools:
                 chat_id=user_id,
                 text=full_message,
                 parse_mode="HTML",
-                use_markdown_renderer=False,
+                _use_markdown_renderer=False,
                 disable_web_page_preview=True,
             )
 
@@ -132,7 +132,7 @@ class TelegramTools:
             )
             return {
                 "success": False,
-                "error": f"Failed to send rich message: {str(e)}",
+                "error": f"Failed to send rich message: {e!s}",
             }
 
     async def send_changelog_to_user(
@@ -154,8 +154,7 @@ class TelegramTools:
                 for section_name, section_items in sections.items():
                     changelog_parts.append(f"\n<b>{section_name}:</b>")
                     if isinstance(section_items, list):
-                        for item in section_items:
-                            changelog_parts.append(f"• {item}")
+                        changelog_parts.extend(f"• {item}" for item in section_items)
                     else:
                         changelog_parts.append(f"• {section_items}")
 
@@ -166,7 +165,7 @@ class TelegramTools:
                 chat_id=user_id,
                 text=full_message,
                 parse_mode="HTML",
-                use_markdown_renderer=False,
+                _use_markdown_renderer=False,
                 disable_web_page_preview=True,
             )
 
@@ -176,7 +175,7 @@ class TelegramTools:
             )
             return {
                 "success": False,
-                "error": f"Failed to send changelog: {str(e)}",
+                "error": f"Failed to send changelog: {e!s}",
             }
 
     async def send_status_update(
@@ -203,7 +202,7 @@ class TelegramTools:
                 chat_id=user_id,
                 text=formatted_message,
                 parse_mode="HTML",
-                use_markdown_renderer=include_emoji,
+                _use_markdown_renderer=include_emoji,
                 disable_web_page_preview=True,
             )
 
@@ -213,7 +212,7 @@ class TelegramTools:
             )
             return {
                 "success": False,
-                "error": f"Failed to send status update: {str(e)}",
+                "error": f"Failed to send status update: {e!s}",
             }
 
     async def create_inline_keyboard(
@@ -260,7 +259,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error creating inline keyboard: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to create keyboard: {str(e)}"}
+            return {"success": False, "error": f"Failed to create keyboard: {e!s}"}
 
     async def create_reply_keyboard(
         self,
@@ -315,14 +314,14 @@ class TelegramTools:
             logger.error(f"Error creating reply keyboard: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to create reply keyboard: {str(e)}",
+                "error": f"Failed to create reply keyboard: {e!s}",
             }
 
     async def manage_events(
         self,
         action: str,
         event_id: Optional[str] = None,
-        status: Optional[str] = None,
+        _status: Optional[str] = None,
         limit: int = 10,
     ) -> dict[str, Any]:
         """Manage collected events (read, update status, get unread)."""
@@ -384,7 +383,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error managing events: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to manage events: {str(e)}"}
+            return {"success": False, "error": f"Failed to manage events: {e!s}"}
 
     async def create_api_key(
         self,
@@ -427,7 +426,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error creating API key: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to create API key: {str(e)}"}
+            return {"success": False, "error": f"Failed to create API key: {e!s}"}
 
     async def list_api_keys(self, admin_id: Optional[int] = None) -> dict[str, Any]:
         """List all API keys created by an admin."""
@@ -469,7 +468,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error listing API keys: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to list API keys: {str(e)}"}
+            return {"success": False, "error": f"Failed to list API keys: {e!s}"}
 
     async def deactivate_api_key(
         self, api_key_id: int, admin_id: Optional[int] = None
@@ -504,7 +503,7 @@ class TelegramTools:
             logger.error(f"Error deactivating API key: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to deactivate API key: {str(e)}",
+                "error": f"Failed to deactivate API key: {e!s}",
             }
 
     async def get_api_key_info(
@@ -550,7 +549,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error getting API key info: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to get API key info: {str(e)}"}
+            return {"success": False, "error": f"Failed to get API key info: {e!s}"}
 
     async def create_nudge_token(
         self,
@@ -593,7 +592,7 @@ class TelegramTools:
             logger.error(f"Error creating nudge token: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to create nudge token: {str(e)}",
+                "error": f"Failed to create nudge token: {e!s}",
             }
 
     async def list_nudge_tokens(self, admin_id: Optional[int] = None) -> dict[str, Any]:
@@ -637,7 +636,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error listing nudge tokens: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to list nudge tokens: {str(e)}"}
+            return {"success": False, "error": f"Failed to list nudge tokens: {e!s}"}
 
     async def deactivate_nudge_token(
         self, token_id: int, admin_id: Optional[int] = None
@@ -672,7 +671,7 @@ class TelegramTools:
             logger.error(f"Error deactivating nudge token: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to deactivate nudge token: {str(e)}",
+                "error": f"Failed to deactivate nudge token: {e!s}",
             }
 
     async def get_nudge_token_info(
@@ -719,7 +718,7 @@ class TelegramTools:
             logger.error(f"Error getting nudge token info: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to get nudge token info: {str(e)}",
+                "error": f"Failed to get nudge token info: {e!s}",
             }
 
     async def game_master_action(
@@ -818,7 +817,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error in game master action: {e}", exc_info=True)
-            return {"success": False, "error": f"Game master action failed: {str(e)}"}
+            return {"success": False, "error": f"Game master action failed: {e!s}"}
 
     def _build_keyboard(self, keyboard_data: dict) -> Optional[InlineKeyboardMarkup]:
         """Build keyboard from dictionary data."""
@@ -834,9 +833,9 @@ class TelegramTools:
 
     async def send_media_group(
         self,
-        chat_id: int,
+        _chat_id: int,
         media_list: list[dict[str, Any]],
-        disable_notification: bool = False,
+        _disable_notification: bool = False,
     ) -> dict[str, Any]:
         """Send a group of media files (photos, videos, documents)."""
         try:
@@ -850,7 +849,7 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error sending media group: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to send media group: {str(e)}"}
+            return {"success": False, "error": f"Failed to send media group: {e!s}"}
 
     async def edit_message(
         self,
@@ -892,4 +891,4 @@ class TelegramTools:
 
         except Exception as e:
             logger.error(f"Error editing message: {e}", exc_info=True)
-            return {"success": False, "error": f"Failed to edit message: {str(e)}"}
+            return {"success": False, "error": f"Failed to edit message: {e!s}"}

@@ -13,7 +13,7 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from prometheus_client import (
     Counter,
@@ -46,7 +46,7 @@ class AnalyticsEvent:
     event_type: str
     user_id: Optional[int]
     chat_id: Optional[int]
-    metadata: Dict[str, Any]
+    metadata: dict[str, Any]
     timestamp: datetime
 
 
@@ -302,7 +302,7 @@ class AnalyticsService:
             self.track_error("database_error", "active_users_update")
 
     def create_langsmith_run(
-        self, name: str, inputs: Dict[str, Any], tags: Optional[List[str]] = None
+        self, name: str, inputs: dict[str, Any], tags: Optional[list[str]] = None
     ) -> Optional[str]:
         """Create a LangSmith run for tracing"""
         if not self.enabled or not self.langsmith_client:
@@ -321,7 +321,7 @@ class AnalyticsService:
             return None
 
     def end_langsmith_run(
-        self, run_id: str, outputs: Dict[str, Any], error: Optional[Exception] = None
+        self, run_id: str, outputs: dict[str, Any], error: Optional[Exception] = None
     ):
         """End a LangSmith run with results"""
         if not self.enabled or not self.langsmith_client or not run_id:
@@ -334,7 +334,7 @@ class AnalyticsService:
         except Exception:
             self.track_error("langsmith_error", "run_ending")
 
-    async def get_metrics_summary(self, db: AsyncSession) -> Dict[str, Any]:
+    async def get_metrics_summary(self, db: AsyncSession) -> dict[str, Any]:
         """Get a summary of key metrics for dashboards"""
         if not self.enabled:
             return {}

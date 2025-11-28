@@ -6,7 +6,7 @@ from typing import Any, Callable
 class ToolRegistry:
     """Registry for bot tools (functions that can be called by LLM)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize tool registry."""
         self.tools: dict[str, Callable] = {}
         self.tool_schemas: list[dict[str, Any]] = []

@@ -179,7 +179,7 @@ class NudgeTokenService:
             result = await self.session.execute(base_query)
             tokens = result.scalars().all()
 
-            stats = {
+            return {
                 "total_tokens": len(tokens),
                 "active_tokens": len([t for t in tokens if t.is_active]),
                 "inactive_tokens": len([t for t in tokens if not t.is_active]),
@@ -187,8 +187,6 @@ class NudgeTokenService:
                 "total_usage": sum(t.usage_count for t in tokens),
                 "tokens_with_usage": len([t for t in tokens if t.usage_count > 0]),
             }
-
-            return stats
 
         except Exception as e:
             logger.error(f"Error getting nudge token statistics: {e}", exc_info=True)

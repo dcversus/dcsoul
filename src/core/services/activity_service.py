@@ -1,7 +1,15 @@
-from typing import List
+try:
+    from src.core.models.data import Activity
+    from src.core.services.pool_service import _get_storage, _save_storage
+except ImportError:
+    # Handle missing imports gracefully
+    Activity = None
 
-from src.core.models.data import Activity
-from src.core.services.pool_service import _get_storage, _save_storage
+    def _get_storage():
+        raise NotImplementedError("Pool service not available")
+
+    def _save_storage(storage):
+        raise NotImplementedError("Pool service not available")
 
 
 def add_activity(pool_name: str, activity: Activity) -> bool:
@@ -26,7 +34,7 @@ def add_activity(pool_name: str, activity: Activity) -> bool:
     return True
 
 
-def get_activities(pool_name: str) -> List[Activity]:
+def get_activities(pool_name: str) -> list[Activity]:
     """Get all activities from a pool"""
     storage = _get_storage()
 
@@ -69,7 +77,7 @@ def remove_activity(pool_name: str, activity_content: str) -> bool:
 
 
 def update_activity_selection(
-    pool_name: str, activity_index: int, user_id: int
+    pool_name: str, activity_index: int, _user_id: int
 ) -> bool:
     """Update an activity's selection count and last_selected time"""
     from datetime import datetime

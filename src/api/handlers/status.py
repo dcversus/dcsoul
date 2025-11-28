@@ -10,18 +10,22 @@ Provides /version, /health, and /statusm endpoints for:
 
 import html
 import logging
+import os
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Optional
 
 from aiohttp import web
 
+from src.core.middleware.auth import UnifiedAuth
+from src.core.services.database import AsyncSessionLocal
+from src.core.services.mood_service import MoodService
 from src.core.services.status_service import StatusService
 
 logger = logging.getLogger(__name__)
 
 # Initialize status service with database engine
 try:
-    from core.services.database import engine
+    from src.core.services.database import engine
 
     status_service = StatusService(db_engine=engine)
 except ImportError:
@@ -34,7 +38,7 @@ async def status_handler(request: web.Request) -> web.Response:
 
     Supports both public and authenticated responses:
     - Public: Basic status information
-    - Authenticated (API key): Full admin data including LLM context and interactions
+    - Authenticated (API key or MASTER_API_KEY): Full admin data including LLM context and interactions
 
     Args:
         request: aiohttp request object
@@ -42,30 +46,47 @@ async def status_handler(request: web.Request) -> web.Response:
     Returns:
         web.Response: JSON response with status data
     """
-    # Check for API key authentication
-    api_key = None
-    if "X-API-Key" in request.headers:
-        api_key = request.headers["X-API-Key"]
-    elif "api_key" in request.query:
-        api_key = request.query["api_key"]
-
     try:
         # Get basic status
         basic_status = await status_service.get_full_status()
 
-        # Check if valid API key provided
-        is_authenticated = False
+        # Initialize UnifiedAuth for authentication
+        unified_auth = UnifiedAuth()
+
+        # Authenticate request using both API key and MASTER_API_KEY
+        (
+            is_authenticated,
+            user_id,
+            auth_method,
+        ) = await unified_auth.authenticate_request(
+            headers=dict(request.headers),
+            query_params=dict(request.query),
+            allow_master_key=True,
+            master_key=os.getenv("MASTER_API_KEY"),
+        )
+
+        logger.debug(
+            f"Authentication result: is_authenticated={is_authenticated}, "
+            f"user_id={user_id}, auth_method={auth_method}"
+        )
+
+        # Get key info for API key auth (for logging/tracking)
         key_info = {}
-        if api_key:
-            is_authenticated, key_info = await validate_api_key(api_key, "status:read")
+        if auth_method == "api_key":
+            # Extract API key to get detailed info
+            api_key = unified_auth._get_api_key(
+                dict(request.headers), dict(request.query)
+            )
+            if api_key:
+                _, key_info = await validate_api_key(api_key, "status:read")
 
         if is_authenticated:
-            # Return full admin status (previously /statusm)
+            # Return full admin status with all data
             admin_status = await get_admin_status(basic_status, request, key_info)
             return web.json_response(admin_status, status=200)
         else:
-            # Return public status (previous /version API response)
-            public_status = get_public_status(basic_status)
+            # Return public status (basic info only)
+            public_status = await get_public_status(basic_status)
             return web.json_response(public_status, status=200)
 
     except Exception as e:
@@ -111,14 +132,250 @@ async def get_admin_status(
         # Get crypto data from database
         crypto_data = await get_crypto_data_from_db()
 
+        # Get lessons statistics
+        lessons_data = {}
+        try:
+            async with AsyncSessionLocal() as session:
+                from sqlalchemy import func, select
+
+                from src.core.models.memory import Lesson
+
+                # Get total count
+                count_stmt = select(func.count()).select_from(Lesson)
+                result = await session.execute(count_stmt)
+                total_lessons = result.scalar() or 0
+
+                # Get recent lessons
+                recent_stmt = (
+                    select(Lesson).order_by(Lesson.created_at.desc()).limit(10)
+                )
+                result = await session.execute(recent_stmt)
+                recent_lessons = result.scalars().all()
+
+                lessons_data = {
+                    "total_count": total_lessons,
+                    "recent_lessons": [
+                        {
+                            "id": lesson.id,
+                            "content": lesson.content[:100] if lesson.content else "",
+                            "category": getattr(lesson, "category", "general"),
+                            "created_at": lesson.created_at.isoformat()
+                            if lesson.created_at
+                            else None,
+                        }
+                        for lesson in recent_lessons
+                    ],
+                }
+        except Exception as e:
+            logger.debug(f"Could not fetch lessons data: {e}")
+            lessons_data = {"total_count": 0, "recent_lessons": [], "error": str(e)}
+
+        # Get robo friends statistics
+        friends_data = {}
+        try:
+            async with AsyncSessionLocal() as session:
+                from sqlalchemy import func, select
+
+                from src.core.models.robo_friendship import RoboFriendship
+
+                # Get total count
+                count_stmt = select(func.count()).select_from(RoboFriendship)
+                result = await session.execute(count_stmt)
+                total_friends = result.scalar() or 0
+
+                # Get recent friends with stats
+                recent_stmt = (
+                    select(RoboFriendship)
+                    .order_by(RoboFriendship.created_at.desc())
+                    .limit(10)
+                )
+                result = await session.execute(recent_stmt)
+                recent_friends = result.scalars().all()
+
+                friends_data = {
+                    "total_count": total_friends,
+                    "recent_friends": [
+                        {
+                            "user_id": friend.user_id,
+                            "trust_score": getattr(friend, "trust_score", 0.0),
+                            "friendship_level": getattr(friend, "friendship_level", 0),
+                            "last_interaction": friend.last_interaction.isoformat()
+                            if hasattr(friend, "last_interaction")
+                            and friend.last_interaction
+                            else None,
+                        }
+                        for friend in recent_friends
+                    ],
+                }
+        except Exception as e:
+            logger.debug(f"Could not fetch friends data: {e}")
+            friends_data = {"total_count": 0, "recent_friends": [], "error": str(e)}
+
+        # Get RPG statistics
+        rpg_data = {}
+        try:
+            async with AsyncSessionLocal() as session:
+                from sqlalchemy import func, select
+
+                from src.core.models.game_session import GameSession
+
+                # Get active sessions count
+                active_stmt = (
+                    select(func.count())
+                    .select_from(GameSession)
+                    .where(GameSession.status == "active")
+                )
+                result = await session.execute(active_stmt)
+                active_sessions = result.scalar() or 0
+
+                # Get total sessions
+                total_stmt = select(func.count()).select_from(GameSession)
+                result = await session.execute(total_stmt)
+                total_sessions = result.scalar() or 0
+
+                # Get recent sessions
+                recent_stmt = (
+                    select(GameSession).order_by(GameSession.created_at.desc()).limit(5)
+                )
+                result = await session.execute(recent_stmt)
+                recent_sessions = result.scalars().all()
+
+                rpg_data = {
+                    "active_sessions": active_sessions,
+                    "total_sessions": total_sessions,
+                    "recent_sessions": [
+                        {
+                            "id": session.id,
+                            "user_id": session.user_id,
+                            "status": session.status,
+                            "created_at": session.created_at.isoformat()
+                            if session.created_at
+                            else None,
+                        }
+                        for session in recent_sessions
+                    ],
+                }
+        except Exception as e:
+            logger.debug(f"Could not fetch RPG data: {e}")
+            rpg_data = {
+                "active_sessions": 0,
+                "total_sessions": 0,
+                "recent_sessions": [],
+                "error": str(e),
+            }
+
+        # Get memory tracking
+        memory_data = {}
+        try:
+            async with AsyncSessionLocal() as session:
+                from sqlalchemy import func, select
+
+                from src.core.models.memory import Memory
+
+                # Get total memories
+                count_stmt = select(func.count()).select_from(Memory)
+                result = await session.execute(count_stmt)
+                total_memories = result.scalar() or 0
+
+                # Get last stored memory
+                last_stored_stmt = (
+                    select(Memory).order_by(Memory.created_at.desc()).limit(1)
+                )
+                result = await session.execute(last_stored_stmt)
+                last_stored = result.scalars().first()
+
+                memory_data = {
+                    "total_memories": total_memories,
+                    "last_stored": {
+                        "id": last_stored.id if last_stored else None,
+                        "user_id": last_stored.user_id if last_stored else None,
+                        "content": last_stored.content[:100]
+                        if last_stored and last_stored.content
+                        else "",
+                        "timestamp": last_stored.created_at.isoformat()
+                        if last_stored and last_stored.created_at
+                        else None,
+                    },
+                    "last_retrieved": {
+                        "note": "Retrieval tracking requires additional instrumentation"
+                    },
+                }
+        except Exception as e:
+            logger.debug(f"Could not fetch memory data: {e}")
+            memory_data = {
+                "total_memories": 0,
+                "last_stored": {},
+                "last_retrieved": {},
+                "error": str(e),
+            }
+
+        # Get bot mood data
+        bot_mood_data = {}
+        try:
+            async with AsyncSessionLocal() as session:
+                mood_service = MoodService(session)
+                current_mood = await mood_service.get_current_mood()
+                mood_summary = await mood_service.get_mood_summary()
+
+                if current_mood:
+                    bot_mood_data = {
+                        "valence": current_mood.valence,
+                        "arousal": current_mood.arousal,
+                        "dominance": current_mood.dominance,
+                        "primary_mood": mood_summary.get("primary_mood", "unknown"),
+                        "mood_intensity": mood_summary.get("mood_intensity", "0%"),
+                        "energy_level": mood_summary.get("energy_level", "unknown"),
+                        "confidence": mood_summary.get("confidence", "unknown"),
+                        "mood_emoji": mood_summary.get("mood_emoji", "😐"),
+                        "mood_reason": current_mood.mood_reason or "No specific reason",
+                        "last_updated": (
+                            current_mood.last_updated.isoformat()
+                            if current_mood.last_updated
+                            else None
+                        ),
+                        "interaction_count": mood_summary.get("interaction_count", 0),
+                        "triggered_by_user_id": current_mood.triggered_by_user_id,
+                        "vad_scores": mood_summary.get("vad_scores", {}),
+                    }
+        except Exception as e:
+            logger.error(f"Failed to fetch bot mood data: {e}")
+            bot_mood_data = {"error": str(e), "available": False}
+
+        # Get token tracking metrics
+        tokens_session_data = {}
+        tokens_all_time_data = {}
+        try:
+            async with AsyncSessionLocal() as session:
+                from src.core.services.token_tracking_service import (
+                    get_token_tracking_service,
+                )
+
+                token_service = get_token_tracking_service(session)
+                tokens_session_data = await token_service.get_session_totals()
+                tokens_all_time_data = await token_service.get_all_time_totals()
+        except Exception as e:
+            logger.error(f"Failed to fetch token tracking data: {e}")
+            tokens_session_data = {
+                "total": 0,
+                "start_time": None,
+                "uptime_hours": 0,
+                "by_module": {},
+                "error": str(e),
+            }
+            tokens_all_time_data = {"total": 0, "by_module": {}, "error": str(e)}
+
         # Combine all data
         admin_status = {
             # Basic system info
-            "versiontxt": basic_status["version_info"]["versiontxt"],
-            "version": basic_status["version_info"]["version"],
-            "commit": basic_status["version_info"]["git_commit"],
-            "uptime": basic_status["system_info"]["uptime_seconds"],
-            "start_time": basic_status["system_info"]["start_time"],
+            "versiontxt": basic_status.get("version_info", {}).get(
+                "versiontxt", "unknown"
+            ),
+            "version": basic_status.get("version_info", {}).get("version", "unknown"),
+            "commit": basic_status.get("version_info", {}).get("git_commit", "unknown"),
+            "uptime": basic_status.get("system_info", {}).get("uptime_seconds", 0),
+            "start_time": basic_status.get("system_info", {}).get(
+                "start_time", "unknown"
+            ),
             # Enhanced thoughts data
             "version_thoughts": thoughts_data.get(
                 "version_thoughts",
@@ -185,49 +442,71 @@ async def get_admin_status(
                 + thoughts_data.get("self_check_thoughts", {}).get("tokens_used", 0)
                 + thoughts_data.get("crypto_thoughts", {}).get("tokens_used", 0)
             )
-            / basic_status["system_info"]["uptime_seconds"]
-            if basic_status["system_info"]["uptime_seconds"] > 0
+            / basic_status.get("system_info", {}).get("uptime_seconds", 1)
+            if basic_status.get("system_info", {}).get("uptime_seconds", 0) > 0
             else 0,
+            # Bot mood and emotional state
+            "bot_mood": bot_mood_data,
+            # Token tracking metrics
+            "tokens_session": tokens_session_data,
+            "tokens_all_time": tokens_all_time_data,
+            # Lessons, friends, RPG, and memory tracking
+            "lessons": lessons_data,
+            "robo_friends": friends_data,
+            "rpg_stats": rpg_data,
+            "memory_tracking": memory_data,
             # System components
             "redis": {
                 "status": "operational"
-                if basic_status["redis"]["connected"]
+                if basic_status.get("redis", {}).get("connected", False)
                 else "offline",
-                "response_time": 0.1 if basic_status["redis"]["connected"] else None,
+                "response_time": 0.1
+                if basic_status.get("redis", {}).get("connected", False)
+                else None,
             },
             "postgresql": {
                 "status": "operational"
-                if basic_status["database"]["connected"]
+                if basic_status.get("database", {}).get("connected", False)
                 else "offline",
-                "connections": 5 if basic_status["database"]["connected"] else 0,
+                "connections": 5
+                if basic_status.get("database", {}).get("connected", False)
+                else 0,
             },
             "telegram": {
                 "status": "operational",
-                "last_update": basic_status["system_info"]["current_time_utc"],
+                "last_update": basic_status.get("system_info", {}).get(
+                    "current_time_utc", "unknown"
+                ),
             },
             "bot": {
                 "status": "operational",
                 "commands_processed": 100,  # Placeholder
             },
             # Infrastructure info
-            "image_tag": basic_status["version_info"]["image_tag"],
-            "build_time": basic_status["version_info"]["build_time"],
+            "image_tag": basic_status.get("version_info", {}).get(
+                "image_tag", "unknown"
+            ),
+            "build_time": basic_status.get("version_info", {}).get(
+                "build_time", "unknown"
+            ),
             # Nudge tracking
             "last_nudge_fact": None,
             "last_nudge_read": None,
-            "timestamp": basic_status["system_info"]["current_time_utc"],
+            "timestamp": basic_status.get("system_info", {}).get(
+                "current_time_utc", "unknown"
+            ),
         }
 
-        return admin_status
+        return admin_status  # noqa: RET504
 
     except Exception as e:
         logger.error(f"Failed to get admin status: {e}")
         raise
 
 
-def get_public_status(basic_status: dict) -> dict:
+async def get_public_status(basic_status: dict) -> dict:
     """
-    Get public status information (previous /version endpoint data).
+    Get public status information with mood emoji and last VAD changes.
 
     Args:
         basic_status: Basic system status
@@ -235,36 +514,58 @@ def get_public_status(basic_status: dict) -> dict:
     Returns:
         dict: Public status data
     """
-    # Extract relevant data for public consumption (previous api_version_handler logic)
-    uptime_seconds = basic_status["system_info"]["uptime_seconds"]
+    # Extract relevant data for public consumption
+    uptime_seconds = basic_status.get("system_info", {}).get("uptime_seconds", 0)
     hours = uptime_seconds // 3600
     minutes = (uptime_seconds % 3600) // 60
     uptime_display = f"{hours}h {minutes}m"
 
     redis_status = "offline"
-    if basic_status["redis"]["connected"]:
+    if basic_status.get("redis", {}).get("connected", False):
         redis_status = basic_status["redis"]["status"]
 
     db_status = "offline"
-    if basic_status["database"]["connected"]:
+    if basic_status.get("database", {}).get("connected", False):
         db_status = basic_status["database"]["status"]
 
+    # Get mood emoji and VAD for public display
+    mood_emoji = "😐"
+    vad_summary = {}
+    try:
+        async with AsyncSessionLocal() as session:
+            mood_service = MoodService(session)
+            current_mood = await mood_service.get_current_mood()
+            mood_summary = await mood_service.get_mood_summary()
+
+            mood_emoji = mood_summary.get("mood_emoji", "😐")
+            vad_summary = {
+                "valence": current_mood.valence if current_mood else 0.0,
+                "arousal": current_mood.arousal if current_mood else 0.0,
+                "dominance": current_mood.dominance if current_mood else 0.0,
+            }
+    except Exception as e:
+        logger.debug(f"Could not fetch mood for public status: {e}")
+
     return {
-        "version": basic_status["version_info"]["version"],
-        "commit": basic_status["version_info"]["git_commit"][:7],
+        "version": basic_status.get("version_info", {}).get("version", "unknown"),
+        "commit": basic_status.get("version_info", {}).get("git_commit", "unknown")[:7],
         "uptime": uptime_display,
         "redis": redis_status,
         "postgresql": db_status,
         "bot": "online",
-        "image_tag": basic_status["version_info"]["image_tag"],
-        "build_time": basic_status["version_info"]["build_time"],
-        "timestamp": basic_status["system_info"]["current_time_utc"],
+        "mood_emoji": mood_emoji,
+        "vad": vad_summary,
+        "image_tag": basic_status.get("version_info", {}).get("image_tag", "unknown"),
+        "build_time": basic_status.get("version_info", {}).get("build_time", "unknown"),
+        "timestamp": basic_status.get("system_info", {}).get(
+            "current_time_utc", "unknown"
+        ),
     }
 
 
 async def validate_api_key(
     api_key: str, required_permission: Optional[str] = None
-) -> Tuple[bool, Dict[str, Any]]:
+) -> tuple[bool, dict[str, Any]]:
     """
     Validate API key for admin access.
 
@@ -277,7 +578,7 @@ async def validate_api_key(
     """
     try:
         # Import API key service
-        from core.services.api_key_service import api_key_service
+        from src.core.services.api_key_service import api_key_service
 
         # Validate the key
         is_valid, key_info = api_key_service.validate_api_key(
@@ -359,7 +660,7 @@ async def get_admin_interactions(page: int = 1, per_page: int = 50) -> dict:
         return {"interactions": [], "pagination": {"error": str(e)}, "filters": {}}
 
 
-async def health_handler(request: web.Request) -> web.Response:
+async def health_handler(_request: web.Request) -> web.Response:
     """GET /health - Health check endpoint for Kubernetes probes.
 
     Args:
@@ -376,7 +677,7 @@ async def health_handler(request: web.Request) -> web.Response:
         return web.json_response(health_details, status=503)
 
 
-async def version_html_handler(request: web.Request) -> web.Response:
+async def version_html_handler(_request: web.Request) -> web.Response:
     """GET /version - HTML version status page (backward compatibility).
 
     Args:
@@ -391,7 +692,7 @@ async def version_html_handler(request: web.Request) -> web.Response:
     return web.Response(text=html_content, content_type="text/html", charset="utf-8")
 
 
-async def api_version_handler(request: web.Request) -> web.Response:
+async def api_version_handler(_request: web.Request) -> web.Response:
     """GET /api/version - JSON version status for API consumption.
 
     Args:
@@ -720,10 +1021,10 @@ def render_status_html(status: dict) -> str:
 </body>
 </html>
 """
-    return html_content
+    return html_content  # noqa: RET504
 
 
-async def get_stored_thoughts() -> Dict[str, Any]:
+async def get_stored_thoughts() -> dict[str, Any]:
     """
     Retrieve stored thoughts from Redis storage.
     This function gets the last stored thoughts from Redis storage.
@@ -733,7 +1034,7 @@ async def get_stored_thoughts() -> Dict[str, Any]:
     """
     try:
         # Import here to avoid circular imports
-        from core.services.thoughts_background_service import (
+        from src.core.services.thoughts_background_service import (
             thoughts_background_service,
         )
 
@@ -749,7 +1050,7 @@ async def get_stored_thoughts() -> Dict[str, Any]:
         }
 
 
-async def get_crypto_data_from_db() -> Dict[str, Any]:
+async def get_crypto_data_from_db() -> dict[str, Any]:
     """
     Retrieve crypto data from Redis storage.
 
@@ -758,7 +1059,7 @@ async def get_crypto_data_from_db() -> Dict[str, Any]:
     """
     try:
         # Import here to avoid circular imports
-        from core.services.thoughts_background_service import (
+        from src.core.services.thoughts_background_service import (
             thoughts_background_service,
         )
 

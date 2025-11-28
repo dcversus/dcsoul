@@ -6,7 +6,6 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Dict, List, Set
 
 from src.core.services.chat_buffer import ChatSummary, chat_buffer
 from src.core.services.llm_service import LLMService
@@ -64,7 +63,7 @@ class ChatStatus:
     bot_responses_today: int
     average_response_time: float
     health_status: ChatHealth
-    issues: List[str]
+    issues: list[str]
     recent_summary: str
     buffer_size: int
 
@@ -90,10 +89,10 @@ class GlobalChatManager:
         )
 
         # Per-chat detailed status
-        self.chat_status: Dict[int, ChatStatus] = {}
+        self.chat_status: dict[int, ChatStatus] = {}
 
         # Track daily metrics
-        self.daily_metrics: Dict[str, Dict] = defaultdict(dict)
+        self.daily_metrics: dict[str, dict] = defaultdict(dict)
         self.current_date = datetime.utcnow().date()
 
         # Performance tracking
@@ -106,7 +105,7 @@ class GlobalChatManager:
         }
 
         # Background tasks
-        self._background_tasks: Set[asyncio.Task] = set()
+        self._background_tasks: set[asyncio.Task] = set()
 
         # Start background monitoring
         self._start_background_monitoring()
@@ -186,7 +185,7 @@ class GlobalChatManager:
 
     def _assess_chat_health(
         self, chat_summary: ChatSummary
-    ) -> tuple[ChatHealth, List[str]]:
+    ) -> tuple[ChatHealth, list[str]]:
         """Assess the health of a chat and identify issues."""
 
         issues = []
@@ -246,6 +245,8 @@ class GlobalChatManager:
                 logger.debug(f"Updated global stats: {self.global_stats}")
 
             except Exception as e:
+                # PERF203: Exception handling inside while loop is intentional for background monitoring
+                # We want to continue monitoring even if individual iterations fail
                 logger.error(f"Error updating global stats: {e}")
 
     async def _periodic_cleanup(self):
@@ -260,7 +261,7 @@ class GlobalChatManager:
                 # Clean up old daily metrics
                 old_dates = [
                     date
-                    for date in self.daily_metrics.keys()
+                    for date in self.daily_metrics
                     if datetime.strptime(date, "%Y-%m-%d").date() < cutoff.date()
                 ]
                 for date in old_dates:
@@ -278,6 +279,8 @@ class GlobalChatManager:
                 logger.info(f"Cleaned up data for {len(inactive_chats)} inactive chats")
 
             except Exception as e:
+                # PERF203: Exception handling inside while loop is intentional for background monitoring
+                # We want to continue cleanup even if individual iterations fail
                 logger.error(f"Error in periodic cleanup: {e}")
 
     async def _daily_summary_generation(self):
@@ -300,6 +303,8 @@ class GlobalChatManager:
                 self.current_date = datetime.utcnow().date()
 
             except Exception as e:
+                # PERF203: Exception handling inside while loop is intentional for background monitoring
+                # We want to continue daily summary generation even if individual iterations fail
                 logger.error(f"Error generating daily summary: {e}")
 
     async def _generate_daily_summary(self):
@@ -347,7 +352,7 @@ class GlobalChatManager:
             return ChatHealth.HEALTHY.value
 
         # Count health statuses
-        health_counts: Dict[str, int] = defaultdict(int)
+        health_counts: dict[str, int] = defaultdict(int)
         for status in self.chat_status.values():
             health_counts[status.health_status.value] += 1
 
@@ -367,7 +372,7 @@ class GlobalChatManager:
 
         return ChatHealth.HEALTHY.value
 
-    def _get_top_active_chats(self, limit: int = 10) -> List[Dict]:
+    def _get_top_active_chats(self, limit: int = 10) -> list[dict]:
         """Get top most active chats."""
 
         sorted_chats = sorted(
@@ -386,14 +391,14 @@ class GlobalChatManager:
             for chat_id, status in sorted_chats[:limit]
         ]
 
-    def _collect_system_issues(self) -> List[str]:
+    def _collect_system_issues(self) -> list[str]:
         """Collect all system issues across chats."""
 
-        issues = []
-
-        for chat_id, status in self.chat_status.items():
-            for issue in status.issues:
-                issues.append(f"Chat {chat_id} ({status.chat_title}): {issue}")
+        issues = [
+            f"Chat {chat_id} ({status.chat_title}): {issue}"
+            for chat_id, status in self.chat_status.items()
+            for issue in status.issues
+        ]
 
         # Add performance issues
         if self.performance_metrics["system_errors"] > 10:
@@ -408,7 +413,7 @@ class GlobalChatManager:
 
         return issues
 
-    async def _create_daily_summary_text(self, daily_data: Dict) -> str:
+    async def _create_daily_summary_text(self, daily_data: dict) -> str:
         """Create a human-readable daily summary text."""
 
         stats = daily_data["global_stats"]
@@ -445,7 +450,7 @@ class GlobalChatManager:
 
         return summary
 
-    async def get_comprehensive_status(self) -> Dict:
+    async def get_comprehensive_status(self) -> dict:
         """Get comprehensive status of all chat operations."""
 
         return {

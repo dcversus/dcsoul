@@ -5,10 +5,10 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List
+from typing import Any
 
 from src.core.services.llm_service import LLMService
-from src.core.services.memory_service import MemoryService
+from src.memory.memory.service import MemoryService
 
 logger = logging.getLogger(__name__)
 
@@ -51,9 +51,9 @@ class MemoryTask:
     importance: ImportanceLevel
     user_id: int
     chat_id: int
-    related_users: List[int]
-    related_memories: List[int]
-    metadata: Dict[str, Any]
+    related_users: list[int]
+    related_memories: list[int]
+    metadata: dict[str, Any]
     timestamp: datetime
 
 
@@ -62,13 +62,13 @@ class ChatClassification:
     """Classification of chat content."""
 
     chat_type: str
-    primary_topics: List[str]
-    participant_roles: Dict[int, str]
+    primary_topics: list[str]
+    participant_roles: dict[int, str]
     emotional_tone: str
     activity_level: str
     importance_score: float
-    key_entities: List[str]
-    relationships: List[Dict[str, Any]]
+    key_entities: list[str]
+    relationships: list[dict[str, Any]]
 
 
 class MemoryImplicator:
@@ -80,7 +80,7 @@ class MemoryImplicator:
         self.batch_size = 50  # Messages to process at once
         self.max_tokens_per_batch = 50000  # Max tokens for classification LLM call
 
-    async def process_messages(self, messages: List) -> None:
+    async def process_messages(self, messages: list) -> None:
         """Process a batch of messages and create memory tasks."""
 
         if not messages:
@@ -116,7 +116,7 @@ class MemoryImplicator:
             logger.error(f"Error in memory implicator: {e}")
             raise
 
-    async def _classify_chat_content(self, messages: List) -> ChatClassification:
+    async def _classify_chat_content(self, messages: list) -> ChatClassification:
         """Classify the overall content and context of the chat messages."""
 
         # Prepare message context for classification
@@ -134,7 +134,7 @@ class MemoryImplicator:
         context_text = "\n".join(message_context)
 
         # Determine chat type based on number of participants
-        unique_users = len(set(msg.user_id for msg in messages))
+        unique_users = len({msg.user_id for msg in messages})
         if unique_users == 2:
             chat_type = "personal"
         elif unique_users <= 5:
@@ -212,8 +212,8 @@ Use user_ids from the conversation for participant_roles and relationships."""
             )
 
     async def _extract_important_segments(
-        self, messages: List, classification: ChatClassification
-    ) -> List[Dict[str, Any]]:
+        self, messages: list, classification: ChatClassification
+    ) -> list[dict[str, Any]]:
         """Extract important segments from messages for memory creation."""
 
         # Filter messages based on importance indicators
@@ -281,8 +281,8 @@ Use user_ids from the conversation for participant_roles and relationships."""
         return segments
 
     async def _generate_memory_tasks(
-        self, segments: List[Dict[str, Any]], classification: ChatClassification
-    ) -> List[MemoryTask]:
+        self, segments: list[dict[str, Any]], classification: ChatClassification
+    ) -> list[MemoryTask]:
         """Generate memory tasks from important segments."""
 
         tasks = []
@@ -298,8 +298,8 @@ Use user_ids from the conversation for participant_roles and relationships."""
         return tasks
 
     async def _process_segment_batch(
-        self, segments: List[Dict[str, Any]], classification: ChatClassification
-    ) -> List[MemoryTask]:
+        self, segments: list[dict[str, Any]], classification: ChatClassification
+    ) -> list[MemoryTask]:
         """Process a batch of segments and generate memory tasks."""
 
         # Prepare batch context
@@ -359,7 +359,7 @@ Guidelines:
             tasks = []
             for task_data in tasks_data:
                 # Get related users from the segment
-                related_users = list(set(segment["user_id"] for segment in segments))
+                related_users = list({segment["user_id"] for segment in segments})
 
                 task = MemoryTask(
                     task_type=task_data.get("task_type", "create"),
@@ -386,7 +386,7 @@ Guidelines:
             logger.error(f"Error generating memory tasks: {e}")
             return []
 
-    async def _execute_memory_tasks(self, tasks: List[MemoryTask]) -> None:
+    async def _execute_memory_tasks(self, tasks: list[MemoryTask]) -> None:
         """Execute memory tasks to create/update memories."""
 
         for task in tasks:
@@ -399,6 +399,8 @@ Guidelines:
                     await self._create_relation(task)
 
             except Exception as e:
+                # PERF203: Exception handling inside loop is intentional for batch processing
+                # We want to continue processing remaining tasks even if individual tasks fail
                 logger.error(f"Error executing memory task {task.task_type}: {e}")
 
     async def _create_memory(self, task: MemoryTask) -> None:
@@ -432,10 +434,9 @@ Guidelines:
 
         # This would create relationships between existing memories
         # Implementation depends on specific requirements
-        pass
 
     async def _create_relationships(
-        self, tasks: List[MemoryTask], classification: ChatClassification
+        self, tasks: list[MemoryTask], _classification: ChatClassification
     ) -> None:
         """Create relationships and associations between memories."""
 

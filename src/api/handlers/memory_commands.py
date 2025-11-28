@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Memory and mood related command handlers.
 
 These commands provide explicit access to memory management,
@@ -13,15 +15,13 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from src.core.models.memory import Memory
 from src.core.services.database import AsyncSessionLocal
-from src.core.services.memory_service import MemoryService
 from src.core.services.mood_service import MoodService
+from src.memory.memory.service import MemoryService
 
 router = Router()
 
 # Load admin IDs
-ADMIN_IDS = set(
-    int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()
-)
+ADMIN_IDS = {int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()}
 
 
 @router.message(Command("mood"))
@@ -90,7 +90,7 @@ async def cmd_memories(message: types.Message):
             # Get counts by category
             from sqlalchemy import func, select
 
-            from core.models.memory import Category
+            from src.core.models.memory import Category
 
             category_counts = await session.execute(
                 select(Category.name, func.count(Category.name))
@@ -220,7 +220,7 @@ async def cmd_memorize(message: types.Message):
         return
 
     async with AsyncSessionLocal() as session:
-        from core.services.llm_service import get_llm_service
+        from src.core.services.llm_service import get_llm_service
 
         llm_service = get_llm_service()
         memory_service = MemoryService(session)
@@ -330,7 +330,7 @@ Available categories: social.person, knowledge.tech_domain, interest.preference,
         except Exception as e:
             await message.reply(
                 f"❌ <b>Failed to create memory</b>\n\n"
-                f"Error: {str(e)}\n\n"
+                f"Error: {e!s}\n\n"
                 f"Please try again or rephrase your content.",
                 parse_mode="HTML",
             )

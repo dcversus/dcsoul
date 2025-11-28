@@ -35,7 +35,7 @@ async def is_admin(user_id: int) -> bool:
 
 
 @router.message(F.text.startswith("/admin_status"))
-async def handle_admin_status(message: Message, state: FSMContext):
+async def handle_admin_status(message: Message, _state: FSMContext):
     """Handle admin status command."""
     user_id = message.from_user.id
 
@@ -109,7 +109,7 @@ async def handle_admin_status(message: Message, state: FSMContext):
 
 
 @router.message(F.text.startswith("/admin_info"))
-async def handle_admin_info(message: Message, state: FSMContext):
+async def handle_admin_info(message: Message, _state: FSMContext):
     """Handle admin info command with system details."""
     user_id = message.from_user.id
 
@@ -130,7 +130,7 @@ async def handle_admin_info(message: Message, state: FSMContext):
         memory = psutil.virtual_memory()
         disk = psutil.disk_usage("/")
 
-        info_text = "ℹ️ **System Information**\n\n"
+        info_text = "i️ **System Information**\n\n"
 
         # System stats
         info_text += "🖥️ **System:**\n"

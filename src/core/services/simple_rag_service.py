@@ -5,12 +5,13 @@ pgvector or other complex vector databases.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models.memory import Memory
+from src.core.models.memory import Memory
+
 from .embedding_service import embedding_service
 
 logger = logging.getLogger(__name__)
@@ -66,7 +67,7 @@ class SimpleRAGService:
         user_id: Optional[int] = None,
         threshold: float = 0.3,
         limit: int = 5,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Search for memories similar to the query.
 
         Args:
@@ -160,7 +161,7 @@ class SimpleRAGService:
             logger.error(f"Error in batch embedding creation: {e}")
             return 0
 
-    async def get_embedding_stats(self, db: AsyncSession) -> Dict[str, Any]:
+    async def get_embedding_stats(self, db: AsyncSession) -> dict[str, Any]:
         """Get statistics about embeddings in the database.
 
         Args:

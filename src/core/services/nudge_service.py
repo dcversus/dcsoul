@@ -7,7 +7,7 @@ Provides two modes of messaging:
 """
 
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from src.core.services.llm_service import LLMService
 from src.core.services.messenger_service import (
@@ -59,8 +59,7 @@ class NudgeService:
 
         # Parse comma-separated list of IDs
         try:
-            admin_ids = [int(id_str.strip()) for id_str in admin_ids_str.split(",")]
-            return admin_ids
+            return [int(id_str.strip()) for id_str in admin_ids_str.split(",")]
         except ValueError as e:
             raise ValueError(f"Invalid {env_var} format: {e}")
 
@@ -116,6 +115,8 @@ class NudgeService:
                     results[-1]["warning"] = send_result.get("error", "Unknown warning")
 
             except Exception as e:
+                # PERF203: Exception handling inside loop is intentional for batch processing
+                # We want to continue processing remaining users even if individual sends fail
                 errors.append(
                     {
                         "user_id": uid,
@@ -216,6 +217,8 @@ class NudgeService:
                     results[-1]["warning"] = send_result.get("error", "Unknown warning")
 
             except Exception as e:
+                # PERF203: Exception handling inside loop is intentional for batch processing
+                # We want to continue processing remaining users even if individual sends fail
                 errors.append(
                     {
                         "user_id": uid,
@@ -239,7 +242,7 @@ class NudgeService:
         title: str,
         description: Optional[str] = None,
         color: Optional[int] = None,
-        fields: Optional[List[Dict[str, Any]]] = None,
+        fields: Optional[list[dict[str, Any]]] = None,
         footer_text: Optional[str] = None,
         thumbnail_url: Optional[str] = None,
         user_id: Optional[int] = None,
@@ -307,6 +310,8 @@ class NudgeService:
                     results[-1]["warning"] = send_result.get("error", "Unknown warning")
 
             except Exception as e:
+                # PERF203: Exception handling inside loop is intentional for batch processing
+                # We want to continue processing remaining users even if individual sends fail
                 errors.append(
                     {
                         "user_id": uid,

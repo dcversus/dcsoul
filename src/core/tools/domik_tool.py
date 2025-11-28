@@ -7,13 +7,41 @@ in the webapp sandbox, enabling p2p realtime game creation capabilities.
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from src.core.services.domik_service import DomikService
 from src.core.services.event_service import EventService
 from src.core.services.token_service import TokenService
 
 logger = logging.getLogger(__name__)
+
+
+class DomikError(Exception):
+    """Base exception for Domik tool errors."""
+
+
+class DirectoryExistsError(DomikError):
+    """Exception raised when trying to create a directory that already exists."""
+
+
+class FileExistsError(DomikError):
+    """Exception raised when trying to create a file that already exists."""
+
+
+class EmptyQueryError(DomikError):
+    """Exception raised when a query is empty or invalid."""
+
+
+class FileNotFoundError(DomikError):
+    """Exception raised when a file is not found."""
+
+
+class InvalidContentError(DomikError):
+    """Exception raised when file content is invalid."""
+
+
+class SecurityError(DomikError):
+    """Exception raised when there's a security violation."""
 
 
 class DomikTool:
@@ -32,7 +60,7 @@ class DomikTool:
         self.event_service = event_service
         self.admin_id = admin_id
 
-    async def get_file(self, file_path: str) -> Dict[str, Any]:
+    async def get_file(self, file_path: str) -> dict[str, Any]:
         """
         Read a file from the webapp sandbox.
 
@@ -90,7 +118,7 @@ class DomikTool:
                 "message": f"Error reading file '{file_path}'",
             }
 
-    async def edit_file(self, file_path: str, content: str) -> Dict[str, Any]:
+    async def edit_file(self, file_path: str, content: str) -> dict[str, Any]:
         """
         Write content to a file in the webapp sandbox.
 
@@ -167,7 +195,7 @@ class DomikTool:
                 "message": f"Error writing file '{file_path}'",
             }
 
-    async def list_directory(self, dir_path: str = "") -> Dict[str, Any]:
+    async def list_directory(self, dir_path: str = "") -> dict[str, Any]:
         """
         List files and directories in the sandbox.
 
@@ -227,7 +255,7 @@ class DomikTool:
                 "message": f"Error listing directory '{dir_path}'",
             }
 
-    async def create_directory(self, dir_path: str) -> Dict[str, Any]:
+    async def create_directory(self, dir_path: str) -> dict[str, Any]:
         """
         Create a new directory in the sandbox.
 
@@ -279,7 +307,7 @@ class DomikTool:
                 "message": f"Error creating directory '{dir_path}'",
             }
 
-    async def delete_file(self, file_path: str) -> Dict[str, Any]:
+    async def delete_file(self, file_path: str) -> dict[str, Any]:
         """
         Delete a file or directory from the sandbox.
 
@@ -334,7 +362,7 @@ class DomikTool:
                 "message": f"Error deleting '{file_path}'",
             }
 
-    async def get_game_templates(self) -> Dict[str, Any]:
+    async def get_game_templates(self) -> dict[str, Any]:
         """
         Get available game templates.
 
@@ -388,8 +416,8 @@ class DomikTool:
         self,
         template_name: str,
         game_path: str,
-        customizations: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        customizations: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
         """
         Create a new game from a template.
 
@@ -468,7 +496,7 @@ class DomikTool:
 
     async def get_webapp_events(
         self, unread_only: bool = True, limit: int = 50
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Get events from the webapp for processing.
 
@@ -522,7 +550,7 @@ class DomikTool:
                 "message": "Error getting webapp events",
             }
 
-    async def mark_events_read(self, event_ids: List[str]) -> Dict[str, Any]:
+    async def mark_events_read(self, event_ids: list[str]) -> dict[str, Any]:
         """
         Mark webapp events as read (processed).
 
@@ -567,7 +595,7 @@ class DomikTool:
                 "message": "Error marking events as read",
             }
 
-    async def get_sandbox_status(self) -> Dict[str, Any]:
+    async def get_sandbox_status(self) -> dict[str, Any]:
         """
         Get status information about the sandbox.
 

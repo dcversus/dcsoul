@@ -11,9 +11,12 @@ import json
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
-from src.core.services.crypto_thoughts_service import CryptoThoughtsService
+try:
+    from src.core.services.crypto_thoughts_service import CryptoThoughtsService
+except ImportError:
+    CryptoThoughtsService = None
 from src.core.services.llm_service import LLMService
 
 
@@ -23,10 +26,14 @@ class EnhancedStatusService:
     Business Value: Comprehensive system monitoring with AI-powered diagnostics
     """
 
-    def __init__(self, llm_service: LLMService):
+    def __init__(
+        self,
+        llm_service: LLMService,
+        crypto_service: Optional["CryptoThoughtsService"] = None,
+    ):
         """Initialize enhanced status service"""
         self.llm_service = llm_service
-        self.crypto_service = CryptoThoughtsService()
+        self.crypto_service = crypto_service  # Injected dependency, optional
         self.start_time = datetime.now()
         self.version_thoughts = None
         self.self_check_thoughts = None
@@ -37,7 +44,7 @@ class EnhancedStatusService:
 
     async def generate_version_thoughts(
         self, changelog_content: str, previous_version_thoughts: Optional[str] = None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Generate version thoughts using internal LLM with opinion field
         Business Story: Lilith reflects on the new version and shares her thoughts with opinions
@@ -103,9 +110,9 @@ Be brief, use markdown and be kawaii, lilith <3"""
             print(f"❌ Failed to generate version thoughts: {e}")
 
             result = {
-                "version_thoughts": f"Sorry, I'm having trouble thinking about the new version... Error: {str(e)}",
+                "version_thoughts": f"Sorry, I'm having trouble thinking about the new version... Error: {e!s}",
                 "technical_summary": "Error generating technical summary",
-                "lilith_opinion": f"I'm confused about this update... Something went wrong! Error: {str(e)}",
+                "lilith_opinion": f"I'm confused about this update... Something went wrong! Error: {e!s}",
                 "generation_time": time.time() - start_time,
                 "tokens_used": 0,
                 "timestamp": datetime.now().isoformat(),
@@ -116,7 +123,7 @@ Be brief, use markdown and be kawaii, lilith <3"""
             self.version_thoughts = result
             return result
 
-    async def generate_self_check_thoughts(self) -> Dict[str, Any]:
+    async def generate_self_check_thoughts(self) -> dict[str, Any]:
         """
         Generate self-check thoughts by running diagnostics on all systems with opinion field
         Business Story: Lilith performs a comprehensive self-diagnosis and shares her honest opinions
@@ -236,9 +243,9 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
             print(f"❌ Failed to generate self-check thoughts: {e}")
 
             result = {
-                "self_check_thoughts": f"Self-check interrupted due to error: {str(e)}",
+                "self_check_thoughts": f"Self-check interrupted due to error: {e!s}",
                 "technical_report": "Error generating technical report",
-                "lilith_honest_opinion": f"I'm feeling overwhelmed by all these errors... Something's not right with my systems! Error: {str(e)}",
+                "lilith_honest_opinion": f"I'm feeling overwhelmed by all these errors... Something's not right with my systems! Error: {e!s}",
                 "tool_results": tool_results,
                 "total_time": time.time() - start_time,
                 "tokens_used": 0,
@@ -252,8 +259,8 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
             return result
 
     async def execute_tool_checks(
-        self, tool_checks: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
+        self, tool_checks: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
         """
         Execute parallel tool diagnostics
         Business Value: Comprehensive system health validation
@@ -275,8 +282,8 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
                 failed_result = {
                     **tool_check,
                     "confidence_score": 0,
-                    "test_result": f"Error: {str(e)}",
-                    "explanation_reflect": f"Tool check failed with exception: {str(e)}",
+                    "test_result": f"Error: {e!s}",
+                    "explanation_reflect": f"Tool check failed with exception: {e!s}",
                     "status": "failing",
                     "error": str(e),
                 }
@@ -284,7 +291,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
 
         return results
 
-    async def simulate_tool_check(self, tool_check: Dict[str, Any]) -> Dict[str, Any]:
+    async def simulate_tool_check(self, tool_check: dict[str, Any]) -> dict[str, Any]:
         """
         Simulate tool check execution
         Business Logic: Mock implementation for demonstration
@@ -351,7 +358,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
                 return {
                     **tool_check,
                     "confidence_score": 0,
-                    "test_result": f"Crypto service failed: {str(e)}",
+                    "test_result": f"Crypto service failed: {e!s}",
                     "explanation_reflect": "Crypto service encountered an error during testing",
                     "status": "failing",
                 }
@@ -366,7 +373,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
                 "status": "missing",
             }
 
-    async def generate_crypto_thoughts_if_needed(self) -> Optional[Dict[str, Any]]:
+    async def generate_crypto_thoughts_if_needed(self) -> Optional[dict[str, Any]]:
         """
         Generate crypto thoughts if last update was more than 12 hours ago
         Business Logic: Automated crypto insights generation every 12 hours
@@ -410,7 +417,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
                 print(f"❌ Failed to generate crypto thoughts: {e}")
 
                 result = {
-                    "crypto_thoughts": f"Crypto thoughts generation failed: {str(e)}",
+                    "crypto_thoughts": f"Crypto thoughts generation failed: {e!s}",
                     "generation_time": time.time() - start_time,
                     "tokens_used": 0,
                     "timestamp": datetime.now().isoformat(),
@@ -423,7 +430,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
 
         return self.crypto_thoughts
 
-    async def get_comprehensive_status(self) -> Dict[str, Any]:
+    async def get_comprehensive_status(self) -> dict[str, Any]:
         """
         Get comprehensive system status including all thoughts and metrics
         Business Value: Complete system overview for monitoring and diagnostics
@@ -445,7 +452,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
         # Read version from file
         version_info = self.get_version_info()
 
-        status = {
+        return {
             # Basic system info
             "versiontxt": version_info.get("versiontxt", "unknown"),
             "version": version_info.get("version", "unknown"),
@@ -489,9 +496,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
             "timestamp": datetime.now().isoformat(),
         }
 
-        return status
-
-    def get_version_info(self) -> Dict[str, str]:
+    def get_version_info(self) -> dict[str, str]:
         """
         Read version information from files
         Business Logic: System version tracking
@@ -500,7 +505,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
             # Try to read version.txt
             version_file = Path("version.txt")
             if version_file.exists():
-                with open(version_file, "r") as f:
+                with version_file.open() as f:
                     versiontxt = f.read().strip()
             else:
                 versiontxt = "unknown"
@@ -530,7 +535,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
 
     async def initialize_status_system(
         self, changelog_content: Optional[str] = None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Initialize the enhanced status system
         Business Story: System startup with Lilith's version thoughts and self-check
@@ -563,7 +568,7 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
             "results": initialization_results,
         }
 
-    async def get_all_status_thoughts(self) -> Dict[str, Any]:
+    async def get_all_status_thoughts(self) -> dict[str, Any]:
         """
         Get all status thoughts and opinions for tool access
         Business Value: Comprehensive access to all AI-generated insights and opinions
@@ -677,11 +682,11 @@ Be thorough but concise. Use markdown formatting. Show your personality in both 
             },
         }
 
-        return all_thoughts
+        return all_thoughts  # noqa: RET504
 
     async def refresh_all_thoughts(
         self, changelog_content: Optional[str] = None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Force refresh all thoughts and opinions
         Business Value: Fresh insights and updated opinions

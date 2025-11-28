@@ -12,9 +12,7 @@ from src.core.services.lesson_service import LessonService
 router = Router()
 
 # Load admin IDs from env
-ADMIN_IDS = set(
-    int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()
-)
+ADMIN_IDS = {int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()}
 
 
 def is_admin(user_id: int) -> bool:

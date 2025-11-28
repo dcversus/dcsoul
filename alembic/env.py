@@ -1,47 +1,37 @@
-import os
-import sys
+"""
+Alembic environment configuration for DCMAIDBot
+"""
+
+import asyncio
 from logging.config import fileConfig
-from pathlib import Path
+from os import environ
 
 from dotenv import load_dotenv
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import pool
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
-# Add parent directory to path for imports
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Import models after loading environment
+from src.core.models import *  # noqa: F403
+from src.infrastructure.database.service import Base
 
-# Load environment variables
+# Load environment variables from .env file
 load_dotenv()
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
-# Override sqlalchemy.url from environment
-database_url = os.getenv(
-    "DATABASE_URL", "postgresql://dcmaidbot:password@localhost:5432/dcmaidbot_test"
-)
-# Convert async drivers to sync drivers for migrations
-# For migrations, we use psycopg2 instead of psycopg (synchronous driver)
-if database_url.startswith("postgresql+psycopg://"):
-    database_url = database_url.replace("postgresql+psycopg://", "postgresql://")
-elif database_url.startswith("postgresql+asyncpg://"):
-    database_url = database_url.replace("postgresql+asyncpg://", "postgresql://")
-# Convert async SQLite to sync SQLite for migrations
-elif database_url.startswith("sqlite+aiosqlite://"):
-    database_url = database_url.replace("sqlite+aiosqlite://", "sqlite://")
-config.set_main_option("sqlalchemy.url", database_url)
+# Set the database URL from environment
+if not config.get_main_option("sqlalchemy.url"):
+    config.set_main_option("sqlalchemy.url", environ.get("DATABASE_URL", ""))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
-
-# Import all models here for autogenerate support
-from src.core.services.database import (  # noqa: E402
-    Base,
-)
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -71,30 +61,51 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        compare_type=True,
+        compare_server_default=True,
     )
 
     with context.begin_transaction():
         context.run_migrations()
 
 
-def run_migrations_online() -> None:
-    """Run migrations in 'online' mode.
+def do_run_migrations(connection: Connection) -> None:
+    """Run migrations with proper configuration."""
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        compare_type=True,
+        compare_server_default=True,
+        # Include support for SQLite
+        include_schemas=True,
+        # These settings help with various database types
+        render_as_batch="sqlite" in config.get_main_option("sqlalchemy.url"),
+    )
 
-    In this scenario we need to create an Engine
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+async def run_async_migrations() -> None:
+    """In this scenario we need to create an Engine
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
+    connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
 
-    with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+    async with connectable.connect() as connection:
+        await connection.run_sync(do_run_migrations)
 
-        with context.begin_transaction():
-            context.run_migrations()
+    await connectable.dispose()
+
+
+def run_migrations_online() -> None:
+    """Run migrations in 'online' mode."""
+    asyncio.run(run_async_migrations())
 
 
 if context.is_offline_mode():

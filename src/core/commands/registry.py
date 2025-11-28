@@ -1,6 +1,6 @@
 """Unified command registry for all entry points (Telegram, HTTP /call, Discord)."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any, ClassVar, Optional
 
 from src.core.services.auth_service import AuthService
 
@@ -8,7 +8,7 @@ from src.core.services.auth_service import AuthService
 class CommandRegistry:
     """Unified command registry for all entry points."""
 
-    _commands: Dict[str, Dict[str, Any]] = {
+    _commands: ClassVar[dict[str, dict[str, Any]]] = {
         # User commands
         "/start": {
             "description": "Start using the bot",
@@ -99,12 +99,12 @@ class CommandRegistry:
     }
 
     @classmethod
-    def get_all_commands(cls) -> Dict[str, Dict[str, Any]]:
+    def get_all_commands(cls) -> dict[str, dict[str, Any]]:
         """Get all registered commands."""
         return cls._commands.copy()
 
     @classmethod
-    def get_user_commands(cls) -> List[Dict[str, Any]]:
+    def get_user_commands(cls) -> list[dict[str, Any]]:
         """Get regular user commands."""
         return [
             {"command": cmd, **info}
@@ -113,7 +113,7 @@ class CommandRegistry:
         ]
 
     @classmethod
-    def get_admin_commands(cls) -> List[Dict[str, Any]]:
+    def get_admin_commands(cls) -> list[dict[str, Any]]:
         """Get admin-only commands with icons."""
         return [
             {"command": cmd, **info}
@@ -122,7 +122,7 @@ class CommandRegistry:
         ]
 
     @classmethod
-    def get_commands_for_user(cls, user_id: int) -> List[Dict[str, Any]]:
+    def get_commands_for_user(cls, user_id: int) -> list[dict[str, Any]]:
         """Get list of commands available to user based on role."""
         commands = cls.get_user_commands()
 
@@ -173,7 +173,7 @@ class CommandRegistry:
         return help_text
 
     @classmethod
-    def register_command(cls, command: str, info: Dict[str, Any]) -> None:
+    def register_command(cls, command: str, info: dict[str, Any]) -> None:
         """Register a new command."""
         cls._commands[command] = info
 
@@ -189,7 +189,7 @@ class CommandRegistry:
         return command in cls._commands
 
     @classmethod
-    def get_command_info(cls, command: str) -> Optional[Dict[str, Any]]:
+    def get_command_info(cls, command: str) -> Optional[dict[str, Any]]:
         """Get information about a command."""
         return cls._commands.get(command)
 

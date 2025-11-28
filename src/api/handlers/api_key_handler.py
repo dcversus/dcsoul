@@ -5,7 +5,7 @@ Provides endpoints for generating and managing API keys through bot commands.
 """
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from src.core.services.api_key_service import api_key_service
 
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 async def generate_api_key_command(
     user_id: int, description: str = "", expires_in_days: Optional[int] = None
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Generate a new API key for the user.
 
@@ -78,11 +78,11 @@ curl "https://your-domain.com/status?api_key={key_result["api_key"]}"
         return {
             "success": False,
             "error": "Failed to generate API key",
-            "message": f"Sorry, I couldn't generate an API key right now: {str(e)}",
+            "message": f"Sorry, I couldn't generate an API key right now: {e!s}",
         }
 
 
-async def list_api_keys_command(user_id: int) -> Dict[str, Any]:
+async def list_api_keys_command(user_id: int) -> dict[str, Any]:
     """
     List all API keys for the user.
 
@@ -113,20 +113,19 @@ async def list_api_keys_command(user_id: int) -> Dict[str, Any]:
             }
 
         # Format keys for display
-        formatted_keys = []
-        for key in user_keys:
-            formatted_keys.append(
-                {
-                    "key_id": key["key_id"],
-                    "description": key["description"],
-                    "permissions": key["permissions"],
-                    "created_at": key["created_at"],
-                    "expires_at": key["expires_at"],
-                    "last_used_at": key["last_used_at"],
-                    "usage_count": key["usage_count"],
-                    "status": "✅ Active" if key["is_active"] else "❌ Inactive",
-                }
-            )
+        formatted_keys = [
+            {
+                "key_id": key["key_id"],
+                "description": key["description"],
+                "permissions": key["permissions"],
+                "created_at": key["created_at"],
+                "expires_at": key["expires_at"],
+                "last_used_at": key["last_used_at"],
+                "usage_count": key["usage_count"],
+                "status": "✅ Active" if key["is_active"] else "❌ Inactive",
+            }
+            for key in user_keys
+        ]
 
         return {
             "success": True,
@@ -140,11 +139,11 @@ async def list_api_keys_command(user_id: int) -> Dict[str, Any]:
         return {
             "success": False,
             "error": "Failed to list API keys",
-            "message": f"Sorry, I couldn't retrieve your API keys: {str(e)}",
+            "message": f"Sorry, I couldn't retrieve your API keys: {e!s}",
         }
 
 
-async def revoke_api_key_command(user_id: int, key_id: str) -> Dict[str, Any]:
+async def revoke_api_key_command(user_id: int, key_id: str) -> dict[str, Any]:
     """
     Revoke an API key.
 
@@ -185,11 +184,11 @@ async def revoke_api_key_command(user_id: int, key_id: str) -> Dict[str, Any]:
         return {
             "success": False,
             "error": "Failed to revoke API key",
-            "message": f"Sorry, I couldn't revoke the API key: {str(e)}",
+            "message": f"Sorry, I couldn't revoke the API key: {e!s}",
         }
 
 
-async def api_key_stats_command(user_id: int) -> Dict[str, Any]:
+async def api_key_stats_command(user_id: int) -> dict[str, Any]:
     """
     Show API key usage statistics.
 
@@ -239,7 +238,7 @@ async def api_key_stats_command(user_id: int) -> Dict[str, Any]:
         return {
             "success": False,
             "error": "Failed to get statistics",
-            "message": f"Sorry, I couldn't retrieve API key statistics: {str(e)}",
+            "message": f"Sorry, I couldn't retrieve API key statistics: {e!s}",
         }
 
 
@@ -270,15 +269,14 @@ async def is_admin_user(user_id: int) -> bool:
 
 
 # Bot command handlers integration
-async def handle_generate_api_key(user_id: int, args: list = None) -> str:
+async def handle_generate_api_key(user_id: int, args: Optional[list] = None) -> str:
     """Handle /generate_api_key command."""
     description = ""
     expires_in_days = None
 
     # Parse arguments
-    if args:
-        if len(args) >= 1:
-            description = " ".join(args)
+    if args and len(args) >= 1:
+        description = " ".join(args)
         # TODO: Parse expiration days from args if needed
 
     result = await generate_api_key_command(user_id, description, expires_in_days)
@@ -334,7 +332,7 @@ async def handle_list_api_keys(user_id: int) -> str:
         return result["message"]
 
 
-async def handle_revoke_api_key(user_id: int, args: list = None) -> str:
+async def handle_revoke_api_key(user_id: int, args: Optional[list] = None) -> str:
     """Handle /revoke_api_key command."""
     if not args or not args[0]:
         return "❌ Please provide a key ID. Usage: `/revoke_api_key <key_id>`"

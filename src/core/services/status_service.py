@@ -14,7 +14,7 @@ import os
 import sys
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -31,8 +31,8 @@ class Thought:
     confidence: float  # 0.0 - 1.0
     impact: str  # "low", "medium", "high", "critical"
     actionable: bool
-    recommendations: List[str]
-    metadata: Dict[str, Any]
+    recommendations: list[str]
+    metadata: dict[str, Any]
 
 
 class StatusService:
@@ -181,18 +181,18 @@ class StatusService:
             str: Version string or 'unknown' if not found
         """
         try:
-            with open("CHANGELOG.md", "r") as f:
+            from pathlib import Path
+
+            with Path("CHANGELOG.md").open() as f:
                 # Read first 10 lines to find version
                 for i, line in enumerate(f):
-                    if i < 10:  # Only check first 10 lines
-                        if line.startswith("## [") and "]" in line:
-                            # Extract version from "## [0.5.0] - 2025-11-03"
-                            version = line.split("]")[0].split("[")[1]
-                            return version
+                    if i < 10 and line.startswith("## [") and "]" in line:
+                        # Extract version from "## [0.5.0] - 2025-11-03"
+                        return line.split("]")[0].split("[")[1]
             return "unknown"
         except FileNotFoundError:
             return "unknown"
-        except (IOError, OSError) as e:
+        except OSError as e:
             return f"error: {e}"
 
     def _read_changelog(self, lines: int = 30) -> str:
@@ -205,12 +205,14 @@ class StatusService:
             str: Changelog content or error message
         """
         try:
-            with open("CHANGELOG.md", "r") as f:
+            from pathlib import Path
+
+            with Path("CHANGELOG.md").open() as f:
                 changelog_lines = f.readlines()
                 return "".join(changelog_lines[:lines])
         except FileNotFoundError:
             return "Changelog not available"
-        except (IOError, OSError) as e:
+        except OSError as e:
             return f"Error reading changelog: {e}"
 
     async def get_health_status(self) -> tuple[bool, dict]:
@@ -255,8 +257,8 @@ class StatusService:
         }
 
     async def generate_version_thoughts(
-        self, system_status: Dict[str, Any]
-    ) -> List[Thought]:
+        self, system_status: dict[str, Any]
+    ) -> list[Thought]:
         """Generate version thoughts about system state and changes.
 
         Args:
@@ -380,8 +382,8 @@ class StatusService:
         return thoughts
 
     async def generate_self_check_thoughts(
-        self, system_status: Dict[str, Any]
-    ) -> List[Thought]:
+        self, system_status: dict[str, Any]
+    ) -> list[Thought]:
         """Generate self-check thoughts about system internal state.
 
         Args:
@@ -529,7 +531,7 @@ class StatusService:
 
     async def get_system_thoughts(
         self, hours: int = 24, thought_type: Optional[str] = None
-    ) -> List[Thought]:
+    ) -> list[Thought]:
         """Get stored system thoughts for analysis.
 
         Args:
@@ -582,7 +584,7 @@ class StatusService:
             logging.error(f"Failed to get system thoughts: {e}")
             return []
 
-    async def generate_thoughts_summary(self, hours: int = 24) -> Dict[str, Any]:
+    async def generate_thoughts_summary(self, hours: int = 24) -> dict[str, Any]:
         """Generate summary of system thoughts for analysis.
 
         Args:

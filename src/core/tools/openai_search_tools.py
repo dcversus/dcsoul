@@ -4,7 +4,7 @@ This tool uses OpenAI's new Responses API with web search capability.
 """
 
 import os
-from typing import Any, Dict
+from typing import Any
 
 from openai import AsyncOpenAI
 
@@ -47,7 +47,7 @@ class OpenAISearchService:
         """Initialize OpenAI search service."""
         self.client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-    async def search(self, query: str, max_results: int = 5) -> Dict[str, Any]:
+    async def search(self, query: str, max_results: int = 5) -> dict[str, Any]:
         """Perform web search using OpenAI's Responses API with web search tool."""
         try:
             # Use OpenAI's new Responses API with web search tool
@@ -134,7 +134,7 @@ class OpenAISearchService:
 
     async def _fallback_search(
         self, query: str, max_results: int, primary_error: str = ""
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Fallback method using chat completions with function calling."""
         try:
             response = await self.client.chat.completions.create(
@@ -185,6 +185,6 @@ class OpenAISearchService:
         except Exception as fallback_error:
             return {
                 "success": False,
-                "error": f"Primary error: {primary_error}. Fallback error: {str(fallback_error)}",
+                "error": f"Primary error: {primary_error}. Fallback error: {fallback_error!s}",
                 "query": query,
             }

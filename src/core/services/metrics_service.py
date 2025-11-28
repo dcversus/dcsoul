@@ -10,7 +10,7 @@ import logging
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,6 @@ class MetricsHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format, *args):
         """Suppress default logging."""
-        pass
 
 
 class MetricsService:
@@ -153,11 +152,11 @@ class MetricsService:
         self.last_command_time = time.time()
         self.command_types[command_type] = self.command_types.get(command_type, 0) + 1
 
-    def increment_error_count(self, error_type: str = "unknown") -> None:
+    def increment_error_count(self, _error_type: str = "unknown") -> None:
         """Increment error counter.
 
         Args:
-            error_type: Type of error
+            _error_type: Type of error (currently unused, kept for interface compatibility)
         """
         self.error_count += 1
 
@@ -227,7 +226,7 @@ class MetricsService:
 
         return "\n".join(metrics)
 
-    def health_check(self) -> Dict[str, Any]:
+    def health_check(self) -> dict[str, Any]:
         """Check metrics service health.
 
         Returns:
@@ -252,7 +251,7 @@ class MetricsService:
             },
         }
 
-    def get_metrics_summary(self) -> Dict[str, Any]:
+    def get_metrics_summary(self) -> dict[str, Any]:
         """Get a summary of current metrics.
 
         Returns:

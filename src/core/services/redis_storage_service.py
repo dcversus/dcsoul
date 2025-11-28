@@ -8,7 +8,7 @@ information needed for /status endpoint and tools with proper invalidation mecha
 import json
 import logging
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from src.core.services.redis_service import RedisService
 
@@ -68,7 +68,7 @@ class RedisStorageService:
     async def store_version_thoughts(
         self,
         version: str,
-        thoughts_data: Dict[str, Any],
+        thoughts_data: dict[str, Any],
         previous_version: Optional[str] = None,
     ) -> bool:
         """Store version thoughts in Redis with proper TTL."""
@@ -110,7 +110,7 @@ class RedisStorageService:
 
     async def get_version_thoughts(
         self, version: Optional[str] = None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Get version thoughts from Redis."""
         try:
             if version:
@@ -133,7 +133,7 @@ class RedisStorageService:
             logger.error(f"Failed to get version thoughts: {e}")
             return {}
 
-    async def store_self_check_thoughts(self, thoughts_data: Dict[str, Any]) -> bool:
+    async def store_self_check_thoughts(self, thoughts_data: dict[str, Any]) -> bool:
         """Store self-check thoughts with TTL."""
         try:
             # Store latest self-check thoughts
@@ -162,7 +162,7 @@ class RedisStorageService:
             logger.error(f"Failed to store self-check thoughts: {e}")
             return False
 
-    async def get_self_check_thoughts(self) -> Dict[str, Any]:
+    async def get_self_check_thoughts(self) -> dict[str, Any]:
         """Get latest self-check thoughts from Redis."""
         try:
             key = f"{self.prefixes['thoughts']}self_check:latest"
@@ -173,7 +173,7 @@ class RedisStorageService:
             logger.error(f"Failed to get self-check thoughts: {e}")
             return {}
 
-    async def store_crypto_thoughts(self, thoughts_data: Dict[str, Any]) -> bool:
+    async def store_crypto_thoughts(self, thoughts_data: dict[str, Any]) -> bool:
         """Store crypto thoughts with TTL."""
         try:
             # Store latest crypto thoughts
@@ -200,7 +200,7 @@ class RedisStorageService:
             logger.error(f"Failed to store crypto thoughts: {e}")
             return False
 
-    async def get_crypto_thoughts(self) -> Dict[str, Any]:
+    async def get_crypto_thoughts(self) -> dict[str, Any]:
         """Get latest crypto thoughts from Redis."""
         try:
             key = f"{self.prefixes['thoughts']}crypto:latest"
@@ -211,7 +211,7 @@ class RedisStorageService:
             logger.error(f"Failed to get crypto thoughts: {e}")
             return {}
 
-    async def store_crypto_data(self, crypto_data: Dict[str, Any]) -> bool:
+    async def store_crypto_data(self, crypto_data: dict[str, Any]) -> bool:
         """Store raw crypto API data in Redis list."""
         try:
             # Use Redis list to maintain history
@@ -247,7 +247,7 @@ class RedisStorageService:
             logger.error(f"Failed to store crypto data: {e}")
             return False
 
-    async def get_crypto_data(self, limit: int = 20) -> List[Dict[str, Any]]:
+    async def get_crypto_data(self, limit: int = 20) -> list[dict[str, Any]]:
         """Get crypto data history from Redis."""
         try:
             list_key = f"{self.prefixes['crypto_data']}history"
@@ -256,6 +256,8 @@ class RedisStorageService:
             raw_data = await self.redis_service.lrange(list_key, 0, limit - 1)
 
             crypto_data = []
+            # PERF203: try-except within loop is acceptable for JSON decoding
+            # ruff: noqa: PERF203
             for item in raw_data:
                 try:
                     crypto_data.append(json.loads(item))
@@ -268,7 +270,7 @@ class RedisStorageService:
             logger.error(f"Failed to get crypto data: {e}")
             return []
 
-    async def store_admin_interaction(self, interaction_data: Dict[str, Any]) -> bool:
+    async def store_admin_interaction(self, interaction_data: dict[str, Any]) -> bool:
         """Store admin interaction in Redis list."""
         try:
             list_key = f"{self.prefixes['admin_interactions']}history"
@@ -304,8 +306,8 @@ class RedisStorageService:
         self,
         page: int = 1,
         per_page: int = 50,
-        filters: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        filters: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
         """Get paginated admin interactions from Redis."""
         try:
             list_key = f"{self.prefixes['admin_interactions']}history"
@@ -381,7 +383,7 @@ class RedisStorageService:
                 "filters": filters or {},
             }
 
-    async def store_llm_context(self, context_data: Dict[str, Any]) -> bool:
+    async def store_llm_context(self, context_data: dict[str, Any]) -> bool:
         """Store LLM context in Redis list."""
         try:
             list_key = f"{self.prefixes['llm_context']}history"
@@ -416,7 +418,7 @@ class RedisStorageService:
             logger.error(f"Failed to store LLM context: {e}")
             return False
 
-    async def get_llm_context(self) -> Dict[str, Any]:
+    async def get_llm_context(self) -> dict[str, Any]:
         """Get current LLM context from Redis."""
         try:
             current_key = f"{self.prefixes['llm_context']}current"
@@ -476,7 +478,7 @@ class RedisStorageService:
             logger.error(f"Failed to track token usage: {e}")
             return False
 
-    async def get_token_usage(self) -> Dict[str, Any]:
+    async def get_token_usage(self) -> dict[str, Any]:
         """Get token usage statistics from Redis."""
         try:
             today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -558,10 +560,10 @@ class RedisStorageService:
             logger.error(f"Failed to invalidate cache pattern {pattern}: {e}")
             return 0
 
-    async def get_storage_metrics(self) -> Dict[str, Any]:
+    async def get_storage_metrics(self) -> dict[str, Any]:
         """Get storage metrics and health status."""
         try:
-            metrics: Dict[str, Any] = {
+            metrics: dict[str, Any] = {
                 "redis_connected": await self.redis_service.ping(),
                 "storage_keys": {},
                 "memory_usage": {},
@@ -621,10 +623,10 @@ class RedisStorageService:
                 "last_updated": datetime.now(timezone.utc).isoformat(),
             }
 
-    async def cleanup_expired_data(self) -> Dict[str, Any]:
+    async def cleanup_expired_data(self) -> dict[str, Any]:
         """Clean up expired data and return cleanup statistics."""
         try:
-            cleanup_stats: Dict[str, Any] = {
+            cleanup_stats: dict[str, Any] = {
                 "keys_deleted": 0,
                 "patterns_checked": [],
                 "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -649,6 +651,8 @@ class RedisStorageService:
                         if cursor == 0:
                             break
 
+                    # PERF203: try-except within loop is acceptable for Redis cleanup
+                    # ruff: noqa: PERF203
                     for key in keys_to_check:
                         try:
                             ttl = await self.redis_service.ttl(key)

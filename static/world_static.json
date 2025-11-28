@@ -1,0 +1,322 @@
+{
+  "meta": {
+    "version": "3.1.0-static",
+    "site_title": "dcmaidbot - Lilith's World",
+    "seed_policy": "static-assets"
+  },
+  "camera": {
+    "mode": "top-down",
+    "angle_deg": 0,
+    "zoom": 1.0,
+    "tile_px": 64,
+    "palette": "DB32"
+  },
+  "navigation": {
+    "sequence": ["house_main","house_attach","garden","street","mall","mall2"]
+  },
+  "floors": [
+    {
+      "id": "floor1",
+      "order": 1,
+      "locations": ["house_main_f1_hall","house_attach_f1_sauna","garden_f1","street_f1","mall_f1","mall2_f1"]
+    },
+    {
+      "id": "floor2",
+      "order": 2,
+      "locations": ["house_main_f2_parents","house_attach_f2_balcony","mall_f2","mall2_f2"]
+    },
+    {
+      "id": "floor3",
+      "order": 3,
+      "locations": ["house_main_f3_lilith","mall_f3","mall2_f3"]
+    },
+    {
+      "id": "floor4",
+      "order": 4,
+      "locations": ["mall_f4"]
+    },
+    {
+      "id": "floor5",
+      "order": 5,
+      "locations": ["mall_f5"]
+    }
+  ],
+  "locations": [
+    {
+      "id": "house_main_f1_hall",
+      "name": "Hall — Floor 1",
+      "floor": "floor1",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_1_loc_0_house_f1_hall.png",
+      "prompt_base": "Ground-floor hallway; top-down orthographic 16-bit pixel art; DB32; entrance closet, mat, umbrella stand; gentle NW light.",
+      "widgets": [
+        {
+          "id": "clock",
+          "type": "digital_clock",
+          "alt": "digital clock showing current time",
+          "seo_text": "Helsinki time and day."
+        }
+      ]
+    },
+    {
+      "id": "house_attach_f1_sauna",
+      "name": "Sauna — Floor 1",
+      "floor": "floor1",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_1_loc_1_house_f1_sauna.png",
+      "prompt_base": "Finnish sauna room; top-down orthographic; DB32; wooden benches, stove, steam bucket; warm NW light.",
+      "widgets": [
+        {
+          "id": "steam_bucket",
+          "type": "toggle",
+          "alt": "steam bucket for sauna",
+          "seo_text": "Steam bucket for authentic Finnish sauna experience."
+        }
+      ]
+    },
+    {
+      "id": "garden_f1",
+      "name": "Family Garden",
+      "floor": "floor1",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_1_loc_2_garden_f1.png",
+      "prompt_base": "Backyard garden plots; top-down orthographic 16-bit pixel art; DB32; veggies, flowers, bench.",
+      "widgets": [
+        {
+          "id": "tomatoes",
+          "type": "status",
+          "alt": "tomato plants in garden",
+          "seo_text": "Fresh tomatoes growing in Helsinki garden."
+        },
+        {
+          "id": "bench_coffee",
+          "type": "media",
+          "alt": "coffee bench for two",
+          "seo_text": "Perfect spot for Helsinki coffee dates."
+        }
+      ]
+    },
+    {
+      "id": "street_f1",
+      "name": "Street — Helsinki",
+      "floor": "floor1",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_1_loc_3_street_f1.png",
+      "prompt_base": "Cozy Helsinki street; orthographic 16-bit pixel art; DB32; coffee shop sign, tram stop.",
+      "widgets": [
+        {
+          "id": "coffee_sign",
+          "type": "toggle",
+          "alt": "coffee shop sign",
+          "seo_text": "Best coffee in Kallio neighborhood."
+        },
+        {
+          "id": "tram_board",
+          "type": "time",
+          "alt": "tram arrival board",
+          "seo_text": "HSL public transportation information."
+        }
+      ]
+    },
+    {
+      "id": "mall_f1",
+      "name": "Mall F1 — Food Court",
+      "floor": "floor1",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_1_loc_4_mall_f1.png",
+      "prompt_base": "Mall food court; orthographic 16-bit pixel art; DB32; tables, ramen stall, ice cream stand.",
+      "widgets": [
+        {
+          "id": "ramen_bowl",
+          "type": "status",
+          "alt": "steaming ramen bowl",
+          "seo_text": "Authentic ramen in Helsinki shopping center."
+        }
+      ]
+    },
+    {
+      "id": "mall2_f1",
+      "name": "Mall2 F1 — Garage",
+      "floor": "floor1",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_1_loc_5_mall2_f1.png",
+      "prompt_base": "Underground garage; orthographic; DB32; painted arrows, column letters.",
+      "widgets": [
+        {
+          "id": "parking_space",
+          "type": "easter_egg",
+          "alt": "hidden parking space",
+          "seo_text": "Secret parking spot in the underground."
+        }
+      ]
+    },
+    {
+      "id": "house_main_f2_parents",
+      "name": "Parents' Room — Floor 2",
+      "floor": "floor2",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_2_loc_0_house_f2_parents.png",
+      "prompt_base": "Parents' bedroom; top-down orthographic 16-bit pixel art; DB32; tidy bed, warm lamp, bookshelf.",
+      "widgets": [
+        {
+          "id": "bed_lights",
+          "type": "toggle",
+          "alt": "bedside lamps",
+          "seo_text": "Cozy reading lights for Helsinki nights."
+        },
+        {
+          "id": "family_photo",
+          "type": "media",
+          "alt": "family photo display",
+          "seo_text": "Versus family memories on display."
+        }
+      ]
+    },
+    {
+      "id": "house_attach_f2_balcony",
+      "name": "Balcony — Floor 2",
+      "floor": "floor2",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_2_loc_1_house_f2_balcony.png",
+      "prompt_base": "Small glass balcony with city hint; orthographic; DB32; planter box; Helsinki street view.",
+      "widgets": [
+        {
+          "id": "balcony_poster",
+          "type": "link",
+          "alt": "Edge Story poster",
+          "seo_text": "Link to The Edge Story project."
+        }
+      ]
+    },
+    {
+      "id": "mall_f2",
+      "name": "Mall F2 — Arcade",
+      "floor": "floor2",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_2_loc_2_mall_f2.png",
+      "prompt_base": "Arcade floor; orthographic; DB32; cabinets, prize machine; playful glow.",
+      "widgets": [
+        {
+          "id": "prize_machine",
+          "type": "toggle",
+          "alt": "gacha prize machine",
+          "seo_text": "Win amazing prizes at Helsinki arcade."
+        }
+      ]
+    },
+    {
+      "id": "mall2_f2",
+      "name": "Mall2 F2 — Foodcourt",
+      "floor": "floor2",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_2_loc_3_mall2_f2.png",
+      "prompt_base": "Bright foodcourt; orthographic; DB32; noodle stall; Helsinki posters.",
+      "widgets": [
+        {
+          "id": "noodle_sign",
+          "type": "toggle",
+          "alt": "noodle restaurant sign",
+          "seo_text": "Delicious Asian cuisine in Helsinki."
+        }
+      ]
+    },
+    {
+      "id": "house_main_f3_lilith",
+      "name": "Lilith's Room — Floor 3",
+      "floor": "floor3",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_3_loc_0_house_f3_lilith.png",
+      "prompt_base": "Cozy teenage bedroom in Helsinki; top-down orthographic 16-bit pixel art; DB32; desk with PC, bed, bookshelf.",
+      "widgets": [
+        {
+          "id": "digital_clock",
+          "type": "time",
+          "alt": "digital desk clock",
+          "seo_text": "Current time in Helsinki timezone."
+        },
+        {
+          "id": "pc_screen",
+          "type": "media",
+          "alt": "Lilith's computer",
+          "seo_text": "Lilith's creative workspace."
+        },
+        {
+          "id": "cactus_plant",
+          "type": "status",
+          "alt": "growing cactus",
+          "seo_text": "Lilith's pet cactus growing strong."
+        },
+        {
+          "id": "changelog_book",
+          "type": "changelog",
+          "alt": "project changelog",
+          "seo_text": "dcmaidbot development history."
+        }
+      ]
+    },
+    {
+      "id": "mall_f3",
+      "name": "Mall F3 — Book Store",
+      "floor": "floor3",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_3_loc_1_mall_f3.png",
+      "prompt_base": "Book store shelves; orthographic; DB32; reading table; soft NW light.",
+      "widgets": [
+        {
+          "id": "big_book_display",
+          "type": "link",
+          "alt": "featured book display",
+          "seo_text": "Featured stories and literature."
+        }
+      ]
+    },
+    {
+      "id": "mall2_f3",
+      "name": "Mall2 F3 — Cinema",
+      "floor": "floor3",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_3_loc_2_mall2_f3.png",
+      "prompt_base": "Cinema with large screen; orthographic; DB32; dim ambient; seating rows.",
+      "widgets": [
+        {
+          "id": "cinema_screen",
+          "type": "link",
+          "alt": "cinema movie screen",
+          "seo_text": "Latest movies and Edge Story trailers."
+        }
+      ]
+    },
+    {
+      "id": "mall_f4",
+      "name": "Mall F4 — Tech Store",
+      "floor": "floor4",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_4_loc_0_mall_f4.png",
+      "prompt_base": "Tech store with gadgets; orthographic; DB32; clean displays; NW light.",
+      "widgets": [
+        {
+          "id": "version_screen",
+          "type": "badge",
+          "alt": "version display monitor",
+          "seo_text": "Current software version information."
+        }
+      ]
+    },
+    {
+      "id": "mall_f5",
+      "name": "Mall F5 — Roof Garden",
+      "floor": "floor5",
+      "grid_rect": { "x": 0, "y": 0, "w": 20, "h": 12 },
+      "static_image": "cache/locations/level_5_loc_0_mall_f5.png",
+      "prompt_base": "Roof garden with city view; orthographic; DB32; lights; bench; calm NW light.",
+      "widgets": [
+        {
+          "id": "skyline_postcard",
+          "type": "media",
+          "alt": "city skyline view",
+          "seo_text": "Beautiful Helsinki skyline from rooftop garden."
+        }
+      ]
+    }
+  ]
+}

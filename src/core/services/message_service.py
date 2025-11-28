@@ -82,7 +82,7 @@ class MessageService:
         """Get recent messages for a user/chat.
 
         Args:
-            user_id: Telegram user ID
+            user_id: Telegram user ID (CRITICAL - always required)
             chat_id: Telegram chat ID
             limit: Maximum number of messages to retrieve (default: 20)
 

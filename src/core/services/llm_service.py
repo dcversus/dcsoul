@@ -7,11 +7,31 @@ Extended with PRP-005 capabilities:
 """
 
 import json
+import logging
 import os
+from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any, AsyncIterator, Optional
+from typing import Any, Optional, TypedDict
 
 from openai import AsyncOpenAI
+
+from src.core.services.token_tracking_service import get_token_tracking_service
+
+logger = logging.getLogger(__name__)
+
+
+class UserInfo(TypedDict):
+    """User information for LLM context."""
+
+    username: str
+    telegram_id: int
+
+
+class ChatInfo(TypedDict):
+    """Chat information for LLM context."""
+
+    chat_id: int
+    type: str
 
 
 class LLMService:
@@ -51,7 +71,7 @@ class LLMService:
         if not config_path.exists():
             raise FileNotFoundError(f"BASE_PROMPT not found at {config_path}")
 
-        with open(config_path, "r", encoding="utf-8") as f:
+        with config_path.open(encoding="utf-8") as f:
             return f.read()
 
     def reload_base_prompt(self) -> None:
@@ -141,7 +161,7 @@ Use "nya", "myaw", "kawai" expressions when appropriate! 💕
         message_history: Optional[list] = None,
         tools: Optional[list[dict[str, Any]]] = None,
         use_complex_model: bool = False,
-        mood_modifiers: Optional[str] = None,
+        _mood_modifiers: Optional[str] = None,
     ) -> str:
         """
         Get LLM response with lessons, memories, and history injected.
@@ -190,6 +210,28 @@ Use "nya", "myaw", "kawai" expressions when appropriate! 💕
 
             # Call OpenAI API
             response = await self.client.chat.completions.create(**request_params)
+
+            # Track token usage
+            if response.usage:
+                try:
+                    from src.core.services.token_tracking_service import (
+                        get_token_tracking_service,
+                    )
+
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="get_response",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=user_info.get("telegram_id"),
+                        chat_id=chat_info.get("chat_id"),
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(f"Failed to track token usage in get_response: {e}")
 
             # Extract response
             choice = response.choices[0]
@@ -265,10 +307,42 @@ Use "nya", "myaw", "kawai" expressions when appropriate! 💕
             # Call OpenAI API with streaming
             stream = await self.client.chat.completions.create(**request_params)
 
+            # Track tokens during streaming
+            prompt_tokens = 0
+            completion_tokens = 0
+            total_tokens = 0
+            model_name = model
+
             # Yield chunks as they arrive
             async for chunk in stream:
+                # Accumulate token usage if available
+                if hasattr(chunk, "usage") and chunk.usage:
+                    prompt_tokens = chunk.usage.prompt_tokens
+                    completion_tokens = chunk.usage.completion_tokens
+                    total_tokens = chunk.usage.total_tokens
+
                 if chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
+
+            # Track token usage after stream completes
+            if total_tokens > 0:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="get_response_stream",
+                        prompt_tokens=prompt_tokens,
+                        completion_tokens=completion_tokens,
+                        total_tokens=total_tokens,
+                        model=model_name,
+                        user_id=user_info.get("telegram_id"),
+                        chat_id=chat_info.get("chat_id"),
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in get_response_stream: {e}"
+                    )
 
         except Exception as e:
             print(f"LLM streaming error: {e}")
@@ -304,6 +378,26 @@ Use "nya", "myaw", "kawai" expressions when appropriate! 💕
                 temperature=0.7,
             )
 
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="get_function_call_response",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=user_info.get("telegram_id"),
+                        chat_id=chat_info.get("chat_id"),
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in get_function_call_response: {e}"
+                    )
+
             choice = response.choices[0]
             message = choice.message
 
@@ -330,8 +424,8 @@ Use "nya", "myaw", "kawai" expressions when appropriate! 💕
         lessons: list[str],
         memories: Optional[list] = None,
         message_history: Optional[list] = None,
-        tool_calls: list[dict[str, Any]] = None,
-        tool_results: list[dict[str, Any]] = None,
+        tool_calls: Optional[list[dict[str, Any]]] = None,
+        tool_results: Optional[list[dict[str, Any]]] = None,
     ) -> str:
         """
         Get final response after tool execution.
@@ -384,14 +478,16 @@ Use "nya", "myaw", "kawai" expressions when appropriate! 💕
             )
 
         # Add tool results
-        for tool_result in tool_results:
-            messages.append(
+        messages.extend(
+            [
                 {
                     "role": "tool",
                     "tool_call_id": tool_result["tool_call_id"],
                     "content": json.dumps(tool_result["result"]),
                 }
-            )
+                for tool_result in tool_results
+            ]
+        )
 
         try:
             response = await self.client.chat.completions.create(
@@ -400,6 +496,26 @@ Use "nya", "myaw", "kawai" expressions when appropriate! 💕
                 temperature=0.7,
                 max_tokens=1000,
             )
+
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="get_response_after_tools",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=user_info.get("telegram_id"),
+                        chat_id=chat_info.get("chat_id"),
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in get_response_after_tools: {e}"
+                    )
 
             choice = response.choices[0]
             if choice.message.content:
@@ -442,6 +558,26 @@ Provide a clear, focused summary."""
                 temperature=0.3,
                 max_tokens=600,
             )
+
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="extract_simple_content",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in extract_simple_content: {e}"
+                    )
 
             return response.choices[0].message.content or full_content[:500]
 
@@ -488,6 +624,26 @@ Return only the numeric score."""
                 temperature=0,
                 max_tokens=10,
             )
+
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="calculate_importance",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in calculate_importance: {e}"
+                    )
 
             content = response.choices[0].message.content
             if content:
@@ -547,6 +703,26 @@ Return ONLY the JSON object, no other text."""
                 temperature=0.3,
                 max_tokens=200,
             )
+
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="extract_vad_emotions",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in extract_vad_emotions: {e}"
+                    )
 
             content = response.choices[0].message.content
             if content:
@@ -609,6 +785,26 @@ Return ONLY the JSON object, no other text."""
                 temperature=0.3,
                 max_tokens=300,
             )
+
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="generate_zettelkasten_attributes",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in generate_zettelkasten_attributes: {e}"
+                    )
 
             content = response.choices[0].message.content
             if content:
@@ -691,6 +887,26 @@ Return ONLY the JSON array, no other text."""
                 max_tokens=500,
             )
 
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="suggest_memory_links",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in suggest_memory_links: {e}"
+                    )
+
             content = response.choices[0].message.content
             if content:
                 links = json.loads(content.strip())
@@ -750,6 +966,26 @@ Return ONLY the numeric score (e.g., 0.75)"""
                 temperature=0,
             )
 
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="calculate_relation_strength",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in calculate_relation_strength: {e}"
+                    )
+
             score_text = response.choices[0].message.content.strip()
             score = float(score_text)
             return max(0.0, min(1.0, score))
@@ -792,6 +1028,26 @@ Be specific and concise."""
                 max_tokens=300,
                 temperature=0.5,
             )
+
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="generate_relation_reason",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to track token usage in generate_relation_reason: {e}"
+                    )
 
             return response.choices[0].message.content.strip()
         except Exception as e:
@@ -839,6 +1095,24 @@ Focus on emotions and facts. Remove redundancy and verbose descriptions."""
                 max_tokens=4500,
                 temperature=0.3,
             )
+
+            # Track token usage
+            if response.usage:
+                try:
+                    token_service = get_token_tracking_service()
+                    await token_service.track_llm_usage(
+                        service_name="llm_service",
+                        method_name="compact_memory",
+                        prompt_tokens=response.usage.prompt_tokens,
+                        completion_tokens=response.usage.completion_tokens,
+                        total_tokens=response.usage.total_tokens,
+                        model=response.model,
+                        user_id=None,
+                        chat_id=None,
+                        success=True,
+                    )
+                except Exception as e:
+                    logger.error(f"Failed to track token usage in compact_memory: {e}")
 
             return response.choices[0].message.content.strip()
         except Exception as e:

@@ -6,9 +6,15 @@ class GameCreatorApp {
         this.telegram = null;
         this.isAuthenticated = false;
         this.authToken = null;
-        this.apiBaseUrl = window.location.origin + '/api';
+        this.userData = null;
+        this.apiBaseUrl = window.location.origin + '/api/webapp';
+        this.sessionId = this.generateSessionId();
 
         this.init();
+    }
+
+    generateSessionId() {
+        return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     }
 
     async init() {
@@ -22,6 +28,14 @@ class GameCreatorApp {
 
         // Check for stored auth token
         this.checkStoredAuth();
+
+        // Send page load event
+        this.emitEvent('page_load', {
+            user_agent: navigator.userAgent,
+            screen_resolution: `${screen.width}x${screen.height}`,
+            language: navigator.language,
+            timestamp: Date.now()
+        });
 
         console.log('✅ App initialized successfully!');
     }
@@ -133,39 +147,51 @@ class GameCreatorApp {
             });
 
             // Validate token with server
-            const response = await this.apiCall('/auth/validate', {
+            const response = await this.apiCall('/auth', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                }
+                },
+                body: JSON.stringify({ token })
             });
 
             if (response.success) {
                 this.authToken = token;
                 this.isAuthenticated = true;
+                this.userData = response.user_data;
                 localStorage.setItem('authToken', token);
 
                 // Hide auth section, show workshop
                 this.showSection('workshop-section');
                 this.hideSection('auth-section');
 
+                // Update user status
+                if (response.user_data) {
+                    this.updateStatus('user', `👤 ${response.user_data.username || response.user_data.first_name}`);
+                }
+
                 // Send successful auth event
                 await this.emitEvent('auth_success', {
-                    admin_id: response.admin_id,
+                    user_id: response.user_data?.user_id,
+                    is_admin: response.is_admin,
                     timestamp: Date.now()
                 });
 
                 this.hapticFeedback('success');
                 console.log('🔐 Authentication successful!');
 
+                // If admin, show admin features
+                if (response.is_admin) {
+                    this.showAdminFeatures();
+                }
+
             } else {
-                throw new Error(response.message || 'Authentication failed');
+                throw new Error(response.error || 'Authentication failed');
             }
 
         } catch (error) {
             console.error('❌ Authentication failed:', error);
-            this.showError('auth-error', '😔 That key doesn\'t work! Try again!');
+            this.showError('auth-error', `😔 ${error.message || 'That key doesn\'t work! Try again!'}`);
             this.hapticFeedback('error');
 
             // Send failed auth event
@@ -278,13 +304,16 @@ class GameCreatorApp {
             // Emit file load event
             await this.emitEvent('file_load_attempt', { path });
 
-            const response = await this.apiCall('/files/read', {
+            const response = await this.apiCall('/domik', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.authToken}`
+                    'X-Webapp-Token': this.authToken
                 },
-                body: JSON.stringify({ path })
+                body: JSON.stringify({
+                    action: 'read_file',
+                    path: path
+                })
             });
 
             if (response.success) {
@@ -298,13 +327,24 @@ class GameCreatorApp {
                     timestamp: Date.now()
                 });
 
+                this.hapticFeedback('success');
+
             } else {
-                throw new Error(response.message || 'Failed to load file');
+                throw new Error(response.error || 'Failed to load file');
             }
 
         } catch (error) {
-            console.error('❌ Failed to load file:', error);
-            this.showStatus('file-status', 'error', `❌ Error: ${error.message}`);
+            console.error('❌ File load failed:', error);
+            this.showStatus('file-status', 'error', `❌ Failed to load: ${error.message}`);
+            this.hapticFeedback('error');
+
+            // Send failed load event
+            await this.emitEvent('file_load_failed', {
+                path,
+                error: error.message,
+                timestamp: Date.now()
+            });
+
         } finally {
             this.showLoading(false);
         }
@@ -321,26 +361,32 @@ class GameCreatorApp {
             return;
         }
 
+        if (!content) {
+            this.showStatus('file-status', 'error', '📝 Nothing to save!');
+            return;
+        }
+
         this.showLoading(true);
 
         try {
             // Emit file save event
-            await this.emitEvent('file_save_attempt', {
-                path,
-                size: content.length
-            });
+            await this.emitEvent('file_save_attempt', { path, size: content.length });
 
-            const response = await this.apiCall('/files/write', {
+            const response = await this.apiCall('/domik', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.authToken}`
+                    'X-Webapp-Token': this.authToken
                 },
-                body: JSON.stringify({ path, content })
+                body: JSON.stringify({
+                    action: 'write_file',
+                    path: path,
+                    content: content
+                })
             });
 
             if (response.success) {
-                this.showStatus('file-status', 'success', `💾 File saved: ${path}`);
+                this.showStatus('file-status', 'success', `✅ File saved: ${path}`);
 
                 // Emit successful save event
                 await this.emitEvent('file_saved', {
@@ -352,176 +398,374 @@ class GameCreatorApp {
                 this.hapticFeedback('success');
 
             } else {
-                throw new Error(response.message || 'Failed to save file');
+                throw new Error(response.error || 'Failed to save file');
             }
 
         } catch (error) {
-            console.error('❌ Failed to save file:', error);
-            this.showStatus('file-status', 'error', `❌ Error: ${error.message}`);
+            console.error('❌ File save failed:', error);
+            this.showStatus('file-status', 'error', `❌ Failed to save: ${error.message}`);
             this.hapticFeedback('error');
+
+            // Send failed save event
+            await this.emitEvent('file_save_failed', {
+                path,
+                error: error.message,
+                timestamp: Date.now()
+            });
+
         } finally {
             this.showLoading(false);
         }
     }
 
-    async testCurrentGame() {
-        const pathInput = document.getElementById('file-path');
-        const path = pathInput.value.trim();
-
-        if (!path) {
-            this.showStatus('file-status', 'error', '📂 Please enter a game file path!');
-            return;
-        }
-
-        await this.emitEvent('game_test', { path });
-        this.showStatus('file-status', 'info', `🎮 Testing game: ${path}`);
-    }
-
     async listFiles() {
-        await this.emitEvent('list_files_request', {});
-        this.showStatus('file-status', 'info', '📋 Requesting file list...');
+        this.showLoading(true);
+
+        try {
+            const response = await this.apiCall('/domik', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Webapp-Token': this.authToken
+                },
+                body: JSON.stringify({
+                    action: 'list_files',
+                    path: '/'
+                })
+            });
+
+            if (response.success) {
+                console.log('📁 Available files:', response.files);
+                alert(`📁 Available files:\n\n${response.files.join('\n')}`);
+            } else {
+                throw new Error(response.error || 'Failed to list files');
+            }
+
+        } catch (error) {
+            console.error('❌ List files failed:', error);
+            alert(`❌ Failed to list files: ${error.message}`);
+        } finally {
+            this.showLoading(false);
+        }
     }
 
-    async createFolder() {
+    createFolder() {
         const folderName = prompt('📁 Enter folder name:');
         if (folderName) {
-            await this.emitEvent('create_folder', { name: folderName });
-            this.showStatus('file-status', 'info', `📁 Creating folder: ${folderName}`);
+            alert(`📁 Folder "${folderName}" would be created here. (Feature not yet implemented)`);
         }
     }
 
     showHelp() {
-        const helpText = `
-🎮 DC Maidbot Game Creator Help!
-
-🔐 Authentication: Use your admin token to access the workshop
-
-🛠️ Game Creation:
-• Click any game button to create a new game
-• Use the Domik tool to edit files directly
-• Games are saved as JSON files
-
-📁 File Operations:
-• Load: Read existing game files
-• Save: Write your game files
-• All files are stored securely
-
-🎯 Quick Actions:
-• List Files: See all your games
-• Create Folder: Organize your games
-• Documentation: Get detailed help
-
-Need more help? Check the docs! 📚
-        `;
-
-        alert(helpText.trim());
-        this.emitEvent('help_shown', {});
+        alert(`🎮 DC Maidbot Game Creator - Help\n\n` +
+              `🔐 Authentication: Use your admin token to access the workshop\n` +
+              `📝 File Editor: Create and edit game files\n` +
+              `🎯 Game Templates: Start with quiz, story, puzzle, or adventure templates\n` +
+              `💾 Save Changes: Always save your work\n` +
+              `📚 Documentation: Visit docs.dcmaidbot.com for detailed guides\n\n` +
+              `Need help? Contact the bot admin!`);
     }
 
-    // Event emission
-    async emitEvent(type, data) {
-        const event = {
-            id: this.generateEventId(),
-            type: type,
-            data: data,
-            timestamp: Date.now(),
-            user_agent: navigator.userAgent,
-            session_id: this.getSessionId()
-        };
+    testCurrentGame() {
+        const pathInput = document.getElementById('file-path');
+        const path = pathInput.value.trim();
+
+        if (!path) {
+            alert('🎮 Please load or create a game file first!');
+            return;
+        }
+
+        alert(`🎮 Test mode for "${path}" would start here.\n\nThis feature will run your game in a test environment to check for errors.`);
+    }
+
+    showAdminFeatures() {
+        console.log('👑 Admin features enabled');
+        // Could show additional admin-only UI elements here
+    }
+
+    // Game templates
+    getQuizTemplate() {
+        return JSON.stringify({
+            "type": "quiz",
+            "title": "My Quiz Game",
+            "description": "A fun quiz game",
+            "questions": [
+                {
+                    "question": "What is 2 + 2?",
+                    "options": ["3", "4", "5", "6"],
+                    "correct": 1,
+                    "points": 10
+                }
+            ],
+            "settings": {
+                "time_limit": 30,
+                "show_answers": true
+            }
+        }, null, 2);
+    }
+
+    getStoryTemplate() {
+        return JSON.stringify({
+            "type": "story",
+            "title": "My Adventure Story",
+            "description": "An interactive story",
+            "start_scene": "intro",
+            "scenes": {
+                "intro": {
+                    "text": "You are at the beginning of an adventure...",
+                    "choices": [
+                        {"text": "Go left", "next": "left_path"},
+                        {"text": "Go right", "next": "right_path"}
+                    ]
+                }
+            }
+        }, null, 2);
+    }
+
+    getPuzzleTemplate() {
+        return JSON.stringify({
+            "type": "puzzle",
+            "title": "My Puzzle Game",
+            "description": "A fun puzzle challenge",
+            "puzzles": [
+                {
+                    "id": 1,
+                    "type": "matching",
+                    "question": "Match the pairs",
+                    "pairs": [
+                        {"item": "A", "match": "1"},
+                        {"item": "B", "match": "2"}
+                    ]
+                }
+            ]
+        }, null, 2);
+    }
+
+    getAdventureTemplate() {
+        return JSON.stringify({
+            "type": "adventure",
+            "title": "My Adventure Game",
+            "description": "An exciting adventure",
+            "player": {
+                "name": "Hero",
+                "health": 100,
+                "inventory": []
+            },
+            "world": {
+                "start_location": "forest_entrance",
+                "locations": {
+                    "forest_entrance": {
+                        "description": "You stand at the entrance to a mysterious forest.",
+                        "exits": ["north", "east"]
+                    }
+                }
+            }
+        }, null, 2);
+    }
+
+    // Utility functions
+    async apiCall(endpoint, options = {}) {
+        const url = this.apiBaseUrl + endpoint;
 
         try {
-            const response = await fetch(`${this.apiBaseUrl}/events`, {
-                method: 'POST',
+            const response = await fetch(url, {
+                ...options,
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.authToken || 'anonymous'}`
-                },
-                body: JSON.stringify(event)
+                    ...options.headers
+                }
             });
 
+            const data = await response.json();
+
             if (!response.ok) {
-                console.warn('⚠️ Failed to emit event:', response.status);
+                throw new Error(data.error || `HTTP ${response.status}`);
+            }
+
+            return data;
+
+        } catch (error) {
+            console.error(`❌ API call failed: ${endpoint}`, error);
+            throw error;
+        }
+    }
+
+    async emitEvent(eventType, data = {}) {
+        if (!this.authToken) {
+            console.warn('⚠️ Cannot emit event: not authenticated');
+            return;
+        }
+
+        try {
+            const event = {
+                id: this.generateEventId(),
+                type: eventType,
+                timestamp: Date.now(),
+                user_id: this.userData?.user_id || 0,
+                session_id: this.sessionId,
+                data: data,
+                metadata: {
+                    user_agent: navigator.userAgent,
+                    platform: this.telegram ? 'telegram' : 'web'
+                }
+            };
+
+            // Batch events to send them efficiently
+            this.pendingEvents = this.pendingEvents || [];
+            this.pendingEvents.push(event);
+
+            // Send events immediately or batch them
+            if (this.pendingEvents.length >= 5 || eventType === 'page_unload') {
+                await this.sendBatchedEvents();
             } else {
-                console.log('✅ Event emitted:', type);
+                // Schedule batch sending if not already scheduled
+                if (!this.eventBatchTimer) {
+                    this.eventBatchTimer = setTimeout(() => {
+                        this.sendBatchedEvents();
+                    }, 1000);
+                }
             }
 
         } catch (error) {
-            console.error('❌ Error emitting event:', error);
+            console.error('❌ Event emission failed:', error);
         }
     }
 
-    // Utility methods
+    async sendBatchedEvents() {
+        if (!this.pendingEvents || this.pendingEvents.length === 0) {
+            return;
+        }
+
+        const eventsToSend = [...this.pendingEvents];
+        this.pendingEvents = [];
+
+        if (this.eventBatchTimer) {
+            clearTimeout(this.eventBatchTimer);
+            this.eventBatchTimer = null;
+        }
+
+        try {
+            await this.apiCall('/events', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Webapp-Token': this.authToken
+                },
+                body: JSON.stringify({
+                    token: this.authToken,
+                    events: eventsToSend
+                })
+            });
+
+            console.log(`✅ Sent ${eventsToSend.length} events`);
+
+        } catch (error) {
+            console.error('❌ Failed to send events:', error);
+            // Re-add events to pending list for retry
+            this.pendingEvents = [...eventsToSend, ...(this.pendingEvents || [])];
+        }
+    }
+
     generateEventId() {
-        return `event_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    }
-
-    getSessionId() {
-        let sessionId = sessionStorage.getItem('sessionId');
-        if (!sessionId) {
-            sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-            sessionStorage.setItem('sessionId', sessionId);
-        }
-        return sessionId;
+        return 'event_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     }
 
     checkStoredAuth() {
         const storedToken = localStorage.getItem('authToken');
         if (storedToken) {
+            console.log('🔑 Found stored token, validating...');
             this.authToken = storedToken;
-            this.isAuthenticated = true;
-            this.showSection('workshop-section');
-            this.hideSection('auth-section');
-            console.log('🔐 Auto-authenticated with stored token');
+            this.validateStoredToken();
         }
     }
 
-    async apiCall(endpoint, options = {}) {
-        const url = `${this.apiBaseUrl}${endpoint}`;
-        const response = await fetch(url, options);
-        return await response.json();
+    async validateStoredToken() {
+        try {
+            const response = await this.apiCall('/auth', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ token: this.authToken })
+            });
+
+            if (response.success) {
+                this.isAuthenticated = true;
+                this.userData = response.user_data;
+                this.showSection('workshop-section');
+                this.hideSection('auth-section');
+                this.updateStatus('user', `👤 ${response.user_data?.username || response.user_data?.first_name}`);
+
+                if (response.is_admin) {
+                    this.showAdminFeatures();
+                }
+
+                console.log('✅ Stored token is valid');
+            } else {
+                localStorage.removeItem('authToken');
+                console.log('❌ Stored token was invalid');
+            }
+
+        } catch (error) {
+            localStorage.removeItem('authToken');
+            console.log('❌ Failed to validate stored token:', error);
+        }
     }
 
     showSection(sectionId) {
-        document.getElementById(sectionId).classList.remove('hidden');
+        const section = document.getElementById(sectionId);
+        if (section) {
+            section.classList.remove('hidden');
+            section.classList.add('fade-in');
+        }
     }
 
     hideSection(sectionId) {
-        document.getElementById(sectionId).classList.add('hidden');
+        const section = document.getElementById(sectionId);
+        if (section) {
+            section.classList.add('hidden');
+        }
     }
 
     showError(elementId, message) {
-        const element = document.getElementById(elementId);
-        element.textContent = message;
-        element.classList.remove('hidden');
-        element.classList.add('fade-in');
+        const errorDiv = document.getElementById(elementId);
+        if (errorDiv) {
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+            errorDiv.classList.add('fade-in');
 
-        setTimeout(() => {
-            element.classList.add('hidden');
-        }, 5000);
+            setTimeout(() => {
+                errorDiv.classList.add('hidden');
+            }, 5000);
+        }
     }
 
     showStatus(elementId, type, message) {
-        const element = document.getElementById(elementId);
-        element.textContent = message;
-        element.className = `status-message ${type} fade-in`;
+        const statusDiv = document.getElementById(elementId);
+        if (statusDiv) {
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message ${type} fade-in`;
 
-        setTimeout(() => {
-            element.textContent = '';
-            element.className = 'status-message';
-        }, 3000);
+            setTimeout(() => {
+                statusDiv.className = 'status-message';
+            }, 3000);
+        }
     }
 
     showLoading(show) {
         const overlay = document.getElementById('loading-overlay');
-        if (show) {
-            overlay.classList.remove('hidden');
-        } else {
-            overlay.classList.add('hidden');
+        if (overlay) {
+            if (show) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
         }
     }
 
     updateStatus(type, message) {
-        const element = document.getElementById(`${type}-status`);
+        const elementId = type === 'connection' ? 'connection-status' : 'user-status';
+        const element = document.getElementById(elementId);
         if (element) {
             element.textContent = message;
         }
@@ -551,113 +795,41 @@ Need more help? Check the docs! 📚
                         break;
                 }
             } catch (error) {
-                console.log('🔕 Haptic feedback not available');
+                console.warn('⚠️ Haptic feedback failed:', error);
             }
         }
     }
 
     openLink(url) {
-        if (this.telegram) {
+        if (this.telegram && this.telegram.openLink) {
             this.telegram.openLink(url);
         } else {
             window.open(url, '_blank');
         }
-
-        this.emitEvent('link_opened', { url });
-    }
-
-    // Game templates
-    getQuizTemplate() {
-        return JSON.stringify({
-            type: "quiz",
-            title: "My Awesome Quiz",
-            description: "A fun quiz game!",
-            questions: [
-                {
-                    question: "What is 2 + 2?",
-                    options: ["3", "4", "5", "6"],
-                    correct: 1,
-                    points: 10
-                }
-            ],
-            settings: {
-                time_limit: 30,
-                shuffle_questions: false,
-                show_correct_answers: true
-            }
-        }, null, 2);
-    }
-
-    getStoryTemplate() {
-        return JSON.stringify({
-            type: "story",
-            title: "My Adventure Story",
-            description: "An interactive story!",
-            start_scene: "beginning",
-            scenes: {
-                "beginning": {
-                    text: "You are at the beginning of an adventure...",
-                    choices: [
-                        { text: "Go left", next_scene: "left_path" },
-                        { text: "Go right", next_scene: "right_path" }
-                    ]
-                }
-            }
-        }, null, 2);
-    }
-
-    getPuzzleTemplate() {
-        return JSON.stringify({
-            type: "puzzle",
-            title: "My Fun Puzzle",
-            description: "A challenging puzzle game!",
-            difficulty: "medium",
-            puzzle_type: "pattern",
-            grid_size: [4, 4],
-            solution: [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 0]]
-        }, null, 2);
-    }
-
-    getAdventureTemplate() {
-        return JSON.stringify({
-            type: "adventure",
-            title: "My Great Adventure",
-            description: "An epic adventure game!",
-            start_location: "village",
-            player: {
-                name: "Hero",
-                health: 100,
-                inventory: []
-            },
-            locations: {
-                "village": {
-                    description: "A peaceful village.",
-                    exits: { north: "forest", east: "mountains" },
-                    items: ["sword", "potion"]
-                }
-            }
-        }, null, 2);
     }
 }
 
-// Initialize the app when DOM is ready
+// Initialize app when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-    window.gameCreatorApp = new GameCreatorApp();
-});
-
-// Page visibility change handling
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && window.gameCreatorApp) {
-        console.log('👁️ Page became visible');
-        window.gameCreatorApp.emitEvent('page_visible', { timestamp: Date.now() });
-    }
+    window.gameApp = new GameCreatorApp();
 });
 
 // Handle page unload
 window.addEventListener('beforeunload', () => {
-    if (window.gameCreatorApp) {
-        window.gameCreatorApp.emitEvent('page_unload', { timestamp: Date.now() });
+    if (window.gameApp && window.gameApp.isAuthenticated) {
+        window.gameApp.emitEvent('page_unload', {
+            session_duration: Date.now() - (window.gameApp.sessionStartTime || Date.now())
+        });
+
+        // Send any pending events
+        if (window.gameApp.pendingEvents && window.gameApp.pendingEvents.length > 0) {
+            navigator.sendBeacon(
+                window.gameApp.apiBaseUrl + '/events',
+                JSON.stringify({
+                    token: window.gameApp.authToken,
+                    events: window.gameApp.pendingEvents
+                })
+            );
+        }
     }
 });
-
-console.log('🎮 DC Maidbot Game Creator loaded successfully!');

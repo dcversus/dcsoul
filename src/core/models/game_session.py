@@ -209,10 +209,9 @@ class PlayerState(Base):
             return False
 
         # Check health requirements
-        if action_type in ["combat", "exploration"] and self.health_points < 20:
-            return False
-
-        return True
+        return not (
+            action_type in ["combat", "exploration"] and self.health_points < 20
+        )
 
     def add_to_inventory(self, item: dict) -> bool:
         """Add an item to the player's inventory."""

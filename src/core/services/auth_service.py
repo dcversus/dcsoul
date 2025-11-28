@@ -7,7 +7,7 @@ Friends are determined by memory relationships.
 
 import logging
 import os
-from typing import Any, Dict, Optional, Set
+from typing import Any, ClassVar, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ class AuthService:
     """Service for authentication and role-based access control."""
 
     # Admin-only tools that require elevated permissions
-    ADMIN_ONLY_TOOLS = {
+    ADMIN_ONLY_TOOLS: ClassVar[set[str]] = {
         "get_all_lessons",
         "create_lesson",
         "edit_lesson",
@@ -36,7 +36,7 @@ class AuthService:
     }
 
     # Tools that require special access (friends with kawai/nya, or admins)
-    SPECIAL_ACCESS_TOOLS = {
+    SPECIAL_ACCESS_TOOLS: ClassVar[set[str]] = {
         "web_search",
         "curl_request",
     }
@@ -55,11 +55,11 @@ class AuthService:
                 "ADMIN_IDS environment variable is empty! "
                 "No admin users will be configured."
             )
-            self.admin_ids: Set[int] = set()
+            self.admin_ids: set[int] = set()
             return
 
         # Parse admin IDs with error handling
-        parsed_ids: Set[int] = set()
+        parsed_ids: set[int] = set()
         for id_str in admin_ids_str.split(","):
             id_str = id_str.strip()
             if not id_str:
@@ -173,18 +173,16 @@ class AuthService:
             return True
 
         # Special access tools require friendship and magic words
-        if tool_name in self.SPECIAL_ACCESS_TOOLS:
-            if message_text:
-                message_lower = message_text.lower()
-                # Check for magic words
-                has_magic_words = any(
-                    word in message_lower for word in ["kawai", "nya", "кавай", "ня"]
-                )
+        if tool_name in self.SPECIAL_ACCESS_TOOLS and message_text:
+            message_lower = message_text.lower()
+            # Check for magic words
+            has_magic_words = any(
+                word in message_lower for word in ["kawai", "nya", "кавай", "ня"]
+            )
 
-                if has_magic_words:
-                    # Check if user is a friend
-                    is_friend = await self.is_friend(user_id, memory_service)
-                    return is_friend
+            if has_magic_words:
+                # Check if user is a friend
+                return await self.is_friend(user_id, memory_service)
 
         return False
 
@@ -207,8 +205,8 @@ class AuthService:
             return "public"
 
     def filter_tools_by_role(
-        self, all_tools: list[Dict[str, Any]], is_admin: bool
-    ) -> list[Dict[str, Any]]:
+        self, all_tools: list[dict[str, Any]], is_admin: bool
+    ) -> list[dict[str, Any]]:
         """Filter tools list based on user role.
 
         Admins see all tools. Non-admins see only non-admin tools.

@@ -4,12 +4,12 @@ Provides tools for administrators to manage memories and lessons
 through the LLM interface with proper access control.
 """
 
-from typing import Any, Dict, List
+from typing import Any
 
 from src.core.services.auth_service import AuthService
 from src.core.services.database import AsyncSessionLocal
 from src.core.services.lesson_service import LessonService
-from src.core.services.memory_service import MemoryService
+from src.memory.memory.service import MemoryService
 
 
 class MCPServer:
@@ -97,9 +97,9 @@ class MCPServer:
     async def execute_tool(
         self,
         tool_name: str,
-        arguments: Dict[str, Any],
+        arguments: dict[str, Any],
         user_id: int,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Execute an MCP tool with access control.
 
         Args:
@@ -137,7 +137,7 @@ class MCPServer:
         else:
             raise ValueError(f"Tool '{tool_name}' not implemented")
 
-    async def _view_memory(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    async def _view_memory(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """View memories."""
         async with AsyncSessionLocal() as session:
             memory_service = MemoryService(session)
@@ -172,7 +172,7 @@ class MCPServer:
                 "count": len(memories),
             }
 
-    async def _update_memory(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    async def _update_memory(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """Update or delete a memory."""
         async with AsyncSessionLocal() as session:
             memory_service = MemoryService(session)
@@ -202,7 +202,7 @@ class MCPServer:
             else:
                 return {"success": False, "error": f"Invalid action: {action}"}
 
-    async def _view_lesson(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    async def _view_lesson(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """View lessons."""
         async with AsyncSessionLocal() as session:
             lesson_service = LessonService(session)
@@ -249,7 +249,7 @@ class MCPServer:
                     "count": len(lessons),
                 }
 
-    async def _update_lesson(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    async def _update_lesson(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """Update a lesson."""
         async with AsyncSessionLocal() as session:
             lesson_service = LessonService(session)
@@ -273,12 +273,12 @@ class MCPServer:
                 },
             }
 
-    def get_tools_for_user(self, user_id: int) -> List[Dict[str, Any]]:
+    def get_tools_for_user(self, user_id: int) -> list[dict[str, Any]]:
         """Get available tools for a user based on permissions."""
         tools = []
         auth_service = AuthService()
 
-        for tool_name, tool_def in self.tools.items():
+        for tool_def in self.tools.values():
             if tool_def.get("admin_only", False):
                 if auth_service.is_admin(user_id):
                     tools.append(tool_def)

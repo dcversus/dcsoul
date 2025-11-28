@@ -15,8 +15,8 @@ from src.core.services.api_key_service import get_api_key_service
 from src.core.services.auth_service import AuthService
 from src.core.services.lesson_service import LessonService
 from src.core.services.llm_service import LLMService
-from src.core.services.memory_service import MemoryService
 from src.core.services.tool_service import ToolService
+from src.memory.memory.service import MemoryService
 
 # TelegramTools will be imported later to avoid circular import
 
@@ -197,10 +197,6 @@ class ToolExecutor:
             elif tool_name == "search_across_versions":
                 return await self._execute_search_across_versions(arguments, user_id)
 
-            # Web search tool
-            elif tool_name == "web_search":
-                return await self._execute_web_search(arguments)
-
             # OpenAI search tool
             elif tool_name == "openai_web_search":
                 return await self._execute_openai_web_search(arguments)
@@ -254,7 +250,7 @@ class ToolExecutor:
             logger.error(f"Error executing tool {tool_name}: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Tool execution failed: {str(e)}",
+                "error": f"Tool execution failed: {e!s}",
             }
 
     async def _execute_create_memory(
@@ -444,11 +440,11 @@ class ToolExecutor:
             logger.error(f"Semantic search error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Semantic search failed: {str(e)}",
+                "error": f"Semantic search failed: {e!s}",
             }
 
     async def _execute_get_all_friends(
-        self, arguments: dict[str, Any], user_id: int
+        self, _arguments: dict[str, Any], user_id: int
     ) -> dict[str, Any]:
         """Execute get_all_friends tool."""
         try:
@@ -463,11 +459,11 @@ class ToolExecutor:
             logger.error(f"Get all friends error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to get friends: {str(e)}",
+                "error": f"Failed to get friends: {e!s}",
             }
 
     async def _execute_get_panic_attacks(
-        self, arguments: dict[str, Any], user_id: int
+        self, _arguments: dict[str, Any], user_id: int
     ) -> dict[str, Any]:
         """Execute get_panic_attacks tool."""
         try:
@@ -482,11 +478,11 @@ class ToolExecutor:
             logger.error(f"Get panic attacks error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to get panic attacks: {str(e)}",
+                "error": f"Failed to get panic attacks: {e!s}",
             }
 
     async def _execute_get_interests(
-        self, arguments: dict[str, Any], user_id: int
+        self, _arguments: dict[str, Any], user_id: int
     ) -> dict[str, Any]:
         """Execute get_interests tool."""
         try:
@@ -501,7 +497,7 @@ class ToolExecutor:
             logger.error(f"Get interests error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to get interests: {str(e)}",
+                "error": f"Failed to get interests: {e!s}",
             }
 
     async def _execute_search_by_person(
@@ -528,7 +524,7 @@ class ToolExecutor:
             logger.error(f"Search by person error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Search by person failed: {str(e)}",
+                "error": f"Search by person failed: {e!s}",
             }
 
     async def _execute_search_by_emotion(
@@ -555,7 +551,7 @@ class ToolExecutor:
             logger.error(f"Search by emotion error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Search by emotion failed: {str(e)}",
+                "error": f"Search by emotion failed: {e!s}",
             }
 
     async def _execute_search_across_versions(
@@ -583,7 +579,7 @@ class ToolExecutor:
             logger.error(f"Search across versions error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Search across versions failed: {str(e)}",
+                "error": f"Search across versions failed: {e!s}",
             }
 
     async def _execute_web_search(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -621,7 +617,7 @@ class ToolExecutor:
             logger.error(f"Web search error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Web search failed: {str(e)}",
+                "error": f"Web search failed: {e!s}",
             }
 
     async def _execute_openai_web_search(
@@ -663,7 +659,7 @@ class ToolExecutor:
             logger.error(f"OpenAI web search error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"OpenAI web search failed: {str(e)}",
+                "error": f"OpenAI web search failed: {e!s}",
             }
 
     async def _execute_get_all_lessons(self) -> dict[str, Any]:
@@ -702,7 +698,7 @@ class ToolExecutor:
             logger.error(f"Error getting lessons: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to get lessons: {str(e)}",
+                "error": f"Failed to get lessons: {e!s}",
             }
 
     async def _execute_create_lesson(
@@ -743,7 +739,7 @@ class ToolExecutor:
             logger.error(f"Error creating lesson: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to create lesson: {str(e)}",
+                "error": f"Failed to create lesson: {e!s}",
             }
 
     async def _execute_edit_lesson(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -792,7 +788,7 @@ class ToolExecutor:
             logger.error(f"Error editing lesson: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to edit lesson: {str(e)}",
+                "error": f"Failed to edit lesson: {e!s}",
             }
 
     async def _execute_delete_lesson(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -826,13 +822,13 @@ class ToolExecutor:
             logger.error(f"Error deleting lesson: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Failed to delete lesson: {str(e)}",
+                "error": f"Failed to delete lesson: {e!s}",
             }
 
     # Telegram rich feature tools execution methods
 
     async def _execute_send_telegram_message(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute send_telegram_message tool."""
         telegram_tools = self._get_telegram_tools()
@@ -845,7 +841,7 @@ class ToolExecutor:
         return await telegram_tools.send_telegram_message(**arguments)
 
     async def _execute_create_inline_keyboard(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute create_inline_keyboard tool."""
         telegram_tools = self._get_telegram_tools()
@@ -858,7 +854,7 @@ class ToolExecutor:
         return await telegram_tools.create_inline_keyboard(**arguments)
 
     async def _execute_create_reply_keyboard(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute create_reply_keyboard tool."""
         telegram_tools = self._get_telegram_tools()
@@ -871,7 +867,7 @@ class ToolExecutor:
         return await telegram_tools.create_reply_keyboard(**arguments)
 
     async def _execute_manage_events(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute manage_events tool."""
         telegram_tools = self._get_telegram_tools()
@@ -923,11 +919,11 @@ class ToolExecutor:
             logger.error(f"Error creating API key: {e}")
             return {
                 "success": False,
-                "error": f"Failed to create API key: {str(e)}",
+                "error": f"Failed to create API key: {e!s}",
             }
 
     async def _execute_list_api_keys(
-        self, arguments: dict[str, Any], user_id: int
+        self, _arguments: dict[str, Any], user_id: int
     ) -> dict[str, Any]:
         """Execute list_api_keys tool."""
         # Check if user is admin
@@ -951,7 +947,7 @@ class ToolExecutor:
             logger.error(f"Error listing API keys: {e}")
             return {
                 "success": False,
-                "error": f"Failed to list API keys: {str(e)}",
+                "error": f"Failed to list API keys: {e!s}",
             }
 
     async def _execute_deactivate_api_key(
@@ -991,7 +987,7 @@ class ToolExecutor:
             logger.error(f"Error deactivating API key: {e}")
             return {
                 "success": False,
-                "error": f"Failed to deactivate API key: {str(e)}",
+                "error": f"Failed to deactivate API key: {e!s}",
             }
 
     async def _execute_get_api_key_info(
@@ -1032,7 +1028,7 @@ class ToolExecutor:
             logger.error(f"Error getting API key info: {e}")
             return {
                 "success": False,
-                "error": f"Failed to get API key info: {str(e)}",
+                "error": f"Failed to get API key info: {e!s}",
             }
 
     async def _execute_create_nudge_token(
@@ -1090,7 +1086,7 @@ class ToolExecutor:
         return await telegram_tools.get_nudge_token_info(admin_id=user_id, **arguments)
 
     async def _execute_game_master_action(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute game_master_action tool."""
         telegram_tools = self._get_telegram_tools()
@@ -1103,7 +1099,7 @@ class ToolExecutor:
         return await telegram_tools.game_master_action(**arguments)
 
     async def _execute_edit_message(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute edit_message tool."""
         telegram_tools = self._get_telegram_tools()
@@ -1148,7 +1144,7 @@ class ToolExecutor:
 
         except Exception as e:
             logger.error(f"Enhanced web search error: {e}", exc_info=True)
-            return {"success": False, "error": f"Enhanced web search failed: {str(e)}"}
+            return {"success": False, "error": f"Enhanced web search failed: {e!s}"}
 
     async def _execute_curl_request_enhanced(
         self, arguments: dict[str, Any], user_id: int, chat_id: int
@@ -1192,11 +1188,11 @@ class ToolExecutor:
             logger.error(f"Enhanced curl request error: {e}", exc_info=True)
             return {
                 "success": False,
-                "error": f"Enhanced curl request failed: {str(e)}",
+                "error": f"Enhanced curl request failed: {e!s}",
             }
 
     async def _execute_add_allowed_url(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute add_allowed_url tool (admin-only)."""
         domain = arguments.get("domain")
@@ -1221,10 +1217,10 @@ class ToolExecutor:
 
         except Exception as e:
             logger.error(f"Add allowed URL error: {e}", exc_info=True)
-            return {"success": False, "error": f"Add allowed URL failed: {str(e)}"}
+            return {"success": False, "error": f"Add allowed URL failed: {e!s}"}
 
     async def _execute_get_allowed_urls(
-        self, arguments: dict[str, Any], user_id: int
+        self, _arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute get_allowed_urls tool (admin-only)."""
         try:
@@ -1239,10 +1235,10 @@ class ToolExecutor:
 
         except Exception as e:
             logger.error(f"Get allowed URLs error: {e}", exc_info=True)
-            return {"success": False, "error": f"Get allowed URLs failed: {str(e)}"}
+            return {"success": False, "error": f"Get allowed URLs failed: {e!s}"}
 
     async def _execute_remove_allowed_url(
-        self, arguments: dict[str, Any], user_id: int
+        self, arguments: dict[str, Any], _user_id: int
     ) -> dict[str, Any]:
         """Execute remove_allowed_url tool (admin-only)."""
         domain = arguments.get("domain")
@@ -1267,7 +1263,7 @@ class ToolExecutor:
 
         except Exception as e:
             logger.error(f"Remove allowed URL error: {e}", exc_info=True)
-            return {"success": False, "error": f"Remove allowed URL failed: {str(e)}"}
+            return {"success": False, "error": f"Remove allowed URL failed: {e!s}"}
 
     async def _execute_get_tool_stats(
         self, arguments: dict[str, Any], user_id: int
@@ -1285,7 +1281,7 @@ class ToolExecutor:
 
         except Exception as e:
             logger.error(f"Get tool stats error: {e}", exc_info=True)
-            return {"success": False, "error": f"Get tool stats failed: {str(e)}"}
+            return {"success": False, "error": f"Get tool stats failed: {e!s}"}
 
     async def cleanup(self):
         """Cleanup resources."""

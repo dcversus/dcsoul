@@ -8,7 +8,7 @@ Implements PRP-019 Friends System functionality.
 
 import logging
 from datetime import datetime
-from typing import Any, Dict, List
+from typing import Any
 
 from sqlalchemy import text
 
@@ -25,7 +25,7 @@ class FriendService:
         """Initialize friend service."""
         self.pending_requests = {}  # Temporary storage for pending requests
 
-    async def add_friend(self, user_id: int, friend_id: int) -> Dict[str, Any]:
+    async def add_friend(self, user_id: int, friend_id: int) -> dict[str, Any]:
         """Send a friend request to another user.
 
         Args:
@@ -83,7 +83,7 @@ class FriendService:
 
     async def accept_friend_request(
         self, user_id: int, request_id: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Accept a friend request.
 
         Args:
@@ -144,7 +144,7 @@ class FriendService:
                 "request_id": request_id,
             }
 
-    async def list_friends(self, user_id: int) -> List[Dict[str, Any]]:
+    async def list_friends(self, user_id: int) -> list[dict[str, Any]]:
         """List all friends for a user.
 
         Args:
@@ -173,23 +173,20 @@ class FriendService:
                     {"uid": user_id},
                 )
 
-                friends = []
-                for row in friendships:
-                    friends.append(
-                        {
-                            "friend_id": row[0],
-                            "friendship_date": row[1].isoformat(),
-                            "status": row[2],
-                        }
-                    )
-
-                return friends
+                return [
+                    {
+                        "friend_id": row[0],
+                        "friendship_date": row[1].isoformat(),
+                        "status": row[2],
+                    }
+                    for row in friendships
+                ]
 
         except Exception as e:
             logger.error(f"Failed to list friends for user {user_id}: {e}")
             return []
 
-    async def remove_friend(self, user_id: int, friend_id: int) -> Dict[str, Any]:
+    async def remove_friend(self, user_id: int, friend_id: int) -> dict[str, Any]:
         """Remove a friend.
 
         Args:
@@ -232,7 +229,7 @@ class FriendService:
                 "friend_id": friend_id,
             }
 
-    async def get_pending_requests(self, user_id: int) -> List[Dict[str, Any]]:
+    async def get_pending_requests(self, user_id: int) -> list[dict[str, Any]]:
         """Get pending friend requests for a user.
 
         Args:
@@ -312,7 +309,7 @@ class FriendService:
         """
         return await self._check_friendship(user_id, friend_id)
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         """Check friend service health.
 
         Returns:

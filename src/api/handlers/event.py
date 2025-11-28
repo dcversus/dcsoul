@@ -4,18 +4,22 @@ This handler provides the /event endpoint for collecting all Telegram
 button events, user interactions, and other UI events.
 """
 
+from __future__ import annotations
+
 import json
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import TYPE_CHECKING
 
 from aiohttp import web
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.models.api_key import ApiKey
 from src.core.models.event import Event
 from src.core.services.database import AsyncSessionLocal
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -57,8 +61,7 @@ async def event_handler(request: web.Request) -> web.Response:
 
         # Validate and process event
         async with AsyncSessionLocal() as session:
-            result = await _process_event(session, data, api_key, request)
-            return result
+            return await _process_event(session, data, api_key, request)
 
     except Exception as e:
         logger.error(f"Unexpected error in event_handler: {e}", exc_info=True)
@@ -67,7 +70,7 @@ async def event_handler(request: web.Request) -> web.Response:
 
 async def _process_event(
     session: AsyncSession,
-    event_data: dict[str, Any],
+    event_data: dict,
     api_key: str,
     request: web.Request,
 ) -> web.Response:
@@ -138,14 +141,12 @@ async def _process_event(
     except Exception as e:
         await session.rollback()
         logger.error(f"Error processing event: {e}", exc_info=True)
-        return _json_response(
-            {"error": f"Failed to process event: {str(e)}"}, status=500
-        )
+        return _json_response({"error": f"Failed to process event: {e!s}"}, status=500)
 
 
 async def _authenticate_api_key(
     session: AsyncSession, provided_key: str
-) -> Optional[ApiKey]:
+) -> ApiKey | None:
     """Authenticate the provided API key."""
     try:
         # Get all active API keys
@@ -170,7 +171,7 @@ async def _authenticate_api_key(
 
 async def _check_rate_limits(
     api_key_obj: ApiKey, client_ip: str
-) -> Optional[web.Response]:
+) -> web.Response | None:
     """Check rate limits for the API key."""
     try:
         current_time = datetime.utcnow()
@@ -237,7 +238,7 @@ async def _check_rate_limits(
         return None
 
 
-def _json_response(data: dict[str, Any], status: int = 200) -> web.Response:
+def _json_response(data: dict, status: int = 200) -> web.Response:
     """Create a JSON response with proper headers."""
     return web.Response(
         text=json.dumps(data),
@@ -251,7 +252,7 @@ def _json_response(data: dict[str, Any], status: int = 200) -> web.Response:
     )
 
 
-async def options_handler(request: web.Request) -> web.Response:
+async def options_handler(_request: web.Request) -> web.Response:
     """Handle CORS preflight requests."""
     return web.Response(
         status=200,

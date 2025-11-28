@@ -1,0 +1,188 @@
+# LLM Judge Validation Questions for DCMAIDBOT E2E Tests
+
+## Memory System Validation
+
+### Conversation 1 (Alex - User ID: 12345)
+1. Did the system store Alex's name correctly?
+2. Is Alex's profession (software engineer at TechCorp) recorded?
+3. Did the system capture Alex's friend Sarah and her details (Seattle, Amazon)?
+4. Is Alex's anxiety about presentation recorded with proper emotional analysis?
+5. Did the system store the Japan trip memory with correct locations (Tokyo, Kyoto)?
+6. Is Alex's dog Max recorded with correct breed (golden retriever)?
+7. Are Alex's favorite programming languages (Python, JavaScript) remembered?
+8. Did the system track Alex's relationship with manager Jane and colleague Mike?
+9. Is the marathon achievement (4 hours 30 minutes) stored properly?
+10. Did the system record Alex's 5-year tenure at TechCorp?
+11. Are memories about previous Google job stored correctly?
+12. Is the ML project with Mike documented?
+13. Did the system capture the Hawaii trip planning with Sarah?
+14. Is apartment location (downtown) stored?
+15. Are work preferences (remote Mon/Fri) remembered?
+
+### Memory Relations for Alex
+16. Did the system create relation between Sarah and Amazon job?
+17. Is there a relation between Max and golden retriever breed?
+18. Are Tokyo and Kyoto linked through Japan trip memory?
+19. Is there a relation between TechCorp and software engineering?
+20. Did the system connect marathon with athletic achievement?
+
+### Conversation 2 (Maria - User ID: 67890)
+1. Did the system store Maria's name correctly?
+2. Is Maria's profession (graphic designer, studio owner) recorded?
+3. Did the system capture Barcelona location correctly?
+4. Are Maria's cats Luna and Sol recorded with descriptions?
+5. Is the Berlin client project stored?
+6. Did the system record Carlos as architect boyfriend?
+7. Is the Morocco trip planning documented?
+8. Are Maria's design tools (Figma, Adobe) remembered?
+9. Did the system capture time management struggles?
+10. Is the Milan conference attendance stored?
+
+### Memory Isolation Verification
+1. Are Alex's memories kept separate from Maria's (different user_id)?
+2. Can the system correctly retrieve memories by user_id?
+3. Are there no cross-contamination between users' memories?
+4. Does the system maintain proper memory ownership per user?
+
+## VAD Emotional Analysis Validation
+
+### Emotional States Detected
+1. Did the system detect Alex's anxiety about presentation?
+2. Is Alex's hatred of public speaking recorded with proper valence?
+3. Did the system capture Alex's excitement about Hawaii trip?
+4. Are Maria's feelings about landing Berlin client recorded?
+5. Did the system detect Maria's excitement about Milan conference?
+6. Is time management stress properly analyzed for Maria?
+7. Are positive emotions about Max and Luna recorded?
+8. Did the system track excitement about Morocco trip?
+
+### Emotional Progression
+1. Does the system track emotional changes during conversation?
+2. Are emotional patterns identified (e.g., anxiety decreasing with reassurance)?
+3. Does mood state update based on conversation content?
+
+## Tool Usage Validation
+
+### Memory Tool
+1. Was memory tool invoked to store new memories?
+2. Did the system create memory versions when appropriate?
+3. Were memory relations established between related facts?
+4. Did the memory tool handle 200+ messages efficiently?
+
+### Search Tool (if used)
+1. Did search tool retrieve relevant memories?
+2. Were search results relevant to conversation context?
+3. Did search help with memory retrieval?
+
+### Status Tool
+1. Did status endpoint return all required fields?
+2. Are version_thoughts present and properly formatted?
+3. Is self_check_time_sec included with valid value?
+4. Are total_summary and chat_summaries present?
+
+## Multi-Chat Processing Validation
+
+### Message Buffering
+1. Did the system handle 200+ messages without issues?
+2. Was message buffering triggered correctly at thresholds?
+3. Were summaries generated when buffer limits reached?
+
+### Background Processing
+1. Did background memory implicator process messages?
+2. Were memories created in batches efficiently?
+3. Did system maintain responsiveness during bulk processing?
+
+## Compaction Testing
+
+### Content Compaction
+1. Was content compacted when approaching token limits?
+2. Did compaction preserve important emotional signals?
+3. Were key facts maintained after compaction?
+4. Did system handle large conversation efficiently?
+
+### Summary Generation
+1. Were summaries generated for long conversations?
+2. Do summaries capture key conversation points?
+3. Are summaries properly stored and retrievable?
+
+## API Response Validation
+
+### /call Endpoint
+1. Did /call endpoint authenticate properly?
+2. Were responses generated for all messages?
+3. Did API maintain session state across conversation?
+4. Were response times acceptable (<2 seconds)?
+
+### Response Quality
+1. Did responses acknowledge user identity correctly?
+2. Were responses contextually relevant?
+3. Did system demonstrate memory recall in responses?
+4. Were emotional states reflected in response tone?
+
+## Performance Validation
+
+### Token Usage
+1. Were tokens tracked and counted properly?
+2. Is token usage within reasonable limits?
+3. Did system optimize token usage efficiently?
+
+### Response Time
+1. Were average response times under 1 second?
+2. Did bulk processing complete in reasonable time?
+3. Were memory operations efficient at scale?
+
+## Error Handling Validation
+
+1. Did system handle any errors gracefully?
+2. Were appropriate error messages provided?
+3. Did system recover from errors without data loss?
+
+## Data Integrity Validation
+
+1. Were all 200+ messages processed?
+2. Is data storage complete and accurate?
+3. Were no memories lost during processing?
+
+## Integration Validation
+
+1. Did LLM integration work properly?
+2. Were database operations successful?
+3. Did external integrations (if any) function correctly?
+
+## Security Validation
+
+1. Was user authentication enforced?
+2. Were memories properly isolated by user_id?
+3. Did API security measures function correctly?
+
+## Scoring Criteria
+
+For each question above, score:
+- 0-100: Confidence in test result (100 = completely confident)
+- 0-100: Acceptance score (100 = fully meets requirements)
+- 0-100: Risk score (100 = high risk of synthetic/false results)
+
+## Overall Assessment
+
+### System Metrics
+1. Total messages processed: ____
+2. Total memories created: ____
+3. Total memory relations created: ____
+4. Average response time: ____ms
+5. Total tokens used: ____
+6. Errors encountered: ____
+
+### Quality Metrics
+1. Memory accuracy: ____%
+2. Emotional analysis accuracy: ____%
+3. Response relevance: ____%
+4. System stability: ____%
+
+### Recommendations
+[List specific improvements needed]
+
+### Issues Found
+[List any problems or concerns]
+
+### Test Verdict
+[PASS/FAIL] - Brief justification

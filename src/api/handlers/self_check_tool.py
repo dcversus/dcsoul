@@ -5,7 +5,7 @@ Provides self-check diagnostics accessible via /call command and Telegram.
 """
 
 import logging
-from typing import Any, Dict
+from typing import Any, Optional
 
 from src.core.services.thoughts_background_service import thoughts_background_service
 
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 async def handle_self_check_command(
     user_id: int, force: bool = False, verbose: bool = False
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Handle self-check tool command.
 
@@ -88,7 +88,7 @@ async def handle_self_check_command(
         }
 
 
-def format_self_check_summary(self_check_result: Dict[str, Any]) -> str:
+def format_self_check_summary(self_check_result: dict[str, Any]) -> str:
     """
     Format self-check results into a user-friendly summary.
 
@@ -143,7 +143,7 @@ def format_self_check_summary(self_check_result: Dict[str, Any]) -> str:
         return "⚠️ Error formatting self-check summary"
 
 
-def format_detailed_results(self_check_result: Dict[str, Any]) -> str:
+def format_detailed_results(self_check_result: dict[str, Any]) -> str:
     """
     Format detailed self-check results for verbose output.
 
@@ -197,7 +197,7 @@ async def handle_telegram_self_check(user_id: int) -> str:
     result = await handle_self_check_command(user_id, force=False, verbose=False)
 
     if result["success"]:
-        response = f"""
+        return f"""
 {result["message"]}
 
 {result["summary"]}
@@ -213,13 +213,11 @@ async def handle_telegram_self_check(user_id: int) -> str:
 
 💡 **Tip:** Use `/call self_check verbose=true` for detailed results.
         """.strip()
-
-        return response
     else:
         return result["message"]
 
 
-async def handle_call_self_check(user_id: int, args: list = None) -> str:
+async def handle_call_self_check(user_id: int, args: Optional[list] = None) -> str:
     """
     Handle self-check command from /call interface.
 

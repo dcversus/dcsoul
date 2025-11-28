@@ -7,7 +7,7 @@ Uses database storage for persistence.
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Optional
 
 from src.core.models.api_key import ApiKey
 from src.core.services.database import AsyncSessionLocal
@@ -43,8 +43,8 @@ class APIKeyService:
         name: str = "Generated Key",
         description: str = "",
         expires_in_days: Optional[int] = None,
-        allowed_event_types: Optional[List[str]] = None,
-    ) -> Dict[str, Any]:
+        allowed_event_types: Optional[list[str]] = None,
+    ) -> dict[str, Any]:
         """
         Generate a new API key for admin access.
 
@@ -101,7 +101,7 @@ class APIKeyService:
 
     async def validate_api_key(
         self, api_key: str, event_type: Optional[str] = None
-    ) -> Tuple[bool, Optional[ApiKey]]:
+    ) -> tuple[bool, Optional[ApiKey]]:
         """
         Validate an API key and return the corresponding database record.
 
@@ -176,7 +176,7 @@ class APIKeyService:
             )
             return True
 
-    async def list_api_keys(self, user_id: int) -> List[Dict[str, Any]]:
+    async def list_api_keys(self, user_id: int) -> list[dict[str, Any]]:
         """
         List all API keys created by a user.
 
@@ -200,7 +200,7 @@ class APIKeyService:
 
     async def get_api_key_usage(
         self, key_id: int, user_id: int
-    ) -> Optional[Dict[str, Any]]:
+    ) -> Optional[dict[str, Any]]:
         """
         Get detailed usage information for an API key.
 
@@ -261,7 +261,7 @@ class APIKeyService:
 
             return count
 
-    async def get_key_stats(self, user_id: int) -> Dict[str, Any]:
+    async def get_key_stats(self, user_id: int) -> dict[str, Any]:
         """
         Get statistics about API keys for a user.
 

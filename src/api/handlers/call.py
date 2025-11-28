@@ -20,11 +20,10 @@ from aiohttp import web
 from src.core.middleware.auth import get_unified_auth
 from src.core.services.database import AsyncSessionLocal
 from src.core.services.emotional_analysis_service import EmotionalAnalysisService
-from src.core.services.lesson_service import LessonService
 from src.core.services.llm_service import get_llm_service
-from src.core.services.memory_service import MemoryService
 from src.core.services.message_service import MessageService
 from src.core.services.mood_service import MoodService
+from src.memory.memory.service import MemoryService
 
 
 async def call_handler(request: web.Request) -> web.Response:
@@ -409,11 +408,10 @@ async def handle_message(message: str, user_id: int, is_admin: bool) -> str:
         str: Bot's response text
     """
     try:
-        # Fetch lessons, memories, and message history from database
+        # Fetch memories and message history from database
         # Keep session open for potential tool execution
         async with AsyncSessionLocal() as session:
-            lesson_service = LessonService(session)
-            lessons = await lesson_service.get_all_lessons()
+            lessons = []  # LessonService has been removed
 
             # Fetch memories for this user
             memory_service = MemoryService(session)
@@ -441,7 +439,6 @@ async def handle_message(message: str, user_id: int, is_admin: bool) -> str:
 
             # Import tools for agentic behavior
             from src.core.tools.api_key_tools import API_KEY_TOOLS
-            from src.core.tools.lesson_tools import LESSON_TOOLS
             from src.core.tools.memory_tools import MEMORY_TOOLS
             from src.core.tools.openai_search_tools import OPENAI_SEARCH_TOOLS
             from src.core.tools.tool_executor import ToolExecutor
@@ -454,10 +451,10 @@ async def handle_message(message: str, user_id: int, is_admin: bool) -> str:
             else:
                 search_tools = WEB_SEARCH_TOOLS
 
-            # Build tools list (admins get lesson and API key tools, non-admins don't)
+            # Build tools list (admins get API key tools, non-admins don't)
             all_tools = MEMORY_TOOLS + search_tools
             if is_admin:
-                all_tools = all_tools + LESSON_TOOLS + API_KEY_TOOLS
+                all_tools = all_tools + API_KEY_TOOLS
 
             # Use LLM with waifu personality + context + tools
             user_info = {"id": user_id, "username": "test_user", "telegram_id": user_id}

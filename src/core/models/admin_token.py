@@ -56,4 +56,7 @@ class AdminToken(Base):
         return hashlib.sha256(token.encode()).hexdigest()
 
     def __repr__(self) -> str:
-        return f"<AdminToken(id={self.id}, name='{self.name}', prefix='{self.token_prefix}')>"
+        return (
+            f"<AdminToken(id={self.id}, name='{self.name}', "
+            f"prefix='{self.token_prefix}')>"
+        )

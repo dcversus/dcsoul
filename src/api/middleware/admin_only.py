@@ -1,4 +1,5 @@
-from typing import Any, Awaitable, Callable, Dict, Union
+from collections.abc import Awaitable
+from typing import Any, Callable, Union
 
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
@@ -12,10 +13,10 @@ class AdminOnlyMiddleware(BaseMiddleware):
     async def __call__(
         self,
         handler: Callable[
-            [Union[Message, CallbackQuery], Dict[str, Any]], Awaitable[Any]
+            [Union[Message, CallbackQuery], dict[str, Any]], Awaitable[Any]
         ],
         event: Union[Message, CallbackQuery],
-        data: Dict[str, Any],
+        data: dict[str, Any],
     ) -> Any:
         # Allow if user is admin
         if event.from_user.id in self.admin_ids:
@@ -30,4 +31,4 @@ class AdminOnlyMiddleware(BaseMiddleware):
 
         # For private chats, only allow admins
         # Skip processing for non-admins
-        return
+        return None

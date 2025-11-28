@@ -13,7 +13,7 @@ to use proper string values and complete the terrain generation algorithm.
 
 import logging
 import random
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ class WorldService:
     # The terrain array contains None values which conflict with string type expectations
     def generate_world(
         self, width: int, height: int, world_id: Optional[str] = None
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Generate a new virtual world.
 
         Args:
@@ -69,7 +69,7 @@ class WorldService:
 
     # DISABLED: Type annotation issues with terrain parameter
     def _select_terrain(
-        self, x: int, y: int, width: int, height: int, terrain: List[List[str]]
+        self, x: int, y: int, width: int, height: int, terrain: list[list[str]]
     ) -> str:
         """Select terrain type for a specific tile.
 
@@ -89,8 +89,8 @@ class WorldService:
         )
 
     def _get_neighbors(
-        self, x: int, y: int, width: int, height: int, terrain: List[List[str]]
-    ) -> List[str]:
+        self, x: int, y: int, width: int, height: int, terrain: list[list[str]]
+    ) -> list[str]:
         """Get terrain of neighboring tiles.
 
         Args:
@@ -113,7 +113,7 @@ class WorldService:
                     neighbors.append(terrain[ny][nx])
         return neighbors
 
-    def _add_features(self, terrain: List[List[str]], width: int, height: int) -> None:
+    def _add_features(self, terrain: list[list[str]], width: int, height: int) -> None:
         """Add special features to the world.
 
         Args:
@@ -130,9 +130,13 @@ class WorldService:
                 for _ in range(random.randint(2, 5)):
                     fx = cx + random.randint(-1, 1)
                     fy = cy + random.randint(-1, 1)
-                    if 0 <= fx < width and 0 <= fy < height:
-                        if terrain[fy][fx] == "grass" and random.random() < 0.5:
-                            terrain[fy][fx] = "flower"
+                    if (
+                        0 <= fx < width
+                        and 0 <= fy < height
+                        and terrain[fy][fx] == "grass"
+                        and random.random() < 0.5
+                    ):
+                        terrain[fy][fx] = "flower"
 
         # Add a few houses
         for _ in range(random.randint(2, 4)):
@@ -141,8 +145,8 @@ class WorldService:
                 terrain[y][x] = "house"
 
     def _find_spawn_point(
-        self, terrain: List[List[str]], width: int, height: int
-    ) -> Tuple[int, int]:
+        self, terrain: list[list[str]], width: int, height: int
+    ) -> tuple[int, int]:
         """Find a suitable spawn point.
 
         Args:
@@ -171,7 +175,7 @@ class WorldService:
 
         return 0, 0  # Last resort
 
-    def _identify_features(self, terrain: List[List[str]]) -> Dict[str, Any]:
+    def _identify_features(self, terrain: list[list[str]]) -> dict[str, Any]:
         """Identify and count features in the world.
 
         Args:
@@ -186,7 +190,7 @@ class WorldService:
                 features[tile] = features.get(tile, 0) + 1
         return features
 
-    def get_world(self, world_id: str) -> Optional[Dict[str, Any]]:
+    def get_world(self, world_id: str) -> Optional[dict[str, Any]]:
         """Get world data by ID.
 
         Args:
@@ -197,7 +201,7 @@ class WorldService:
         """
         return self.worlds.get(world_id)
 
-    def render_world(self, world_data: Dict[str, Any]) -> str:
+    def render_world(self, world_data: dict[str, Any]) -> str:
         """Render world as emoji string.
 
         Args:
@@ -217,7 +221,7 @@ class WorldService:
 
         return "\n".join(lines)
 
-    def get_tile_info(self, world_id: str, x: int, y: int) -> Dict[str, Any]:
+    def get_tile_info(self, world_id: str, x: int, y: int) -> dict[str, Any]:
         """Get information about a specific tile.
 
         Args:
@@ -247,7 +251,7 @@ class WorldService:
             "color": tile_info["color"],
         }
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         """Check world service health.
 
         Returns:

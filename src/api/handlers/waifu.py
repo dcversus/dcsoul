@@ -11,19 +11,17 @@ from src.core.services.database import AsyncSessionLocal
 from src.core.services.emotional_analysis_service import EmotionalAnalysisService
 from src.core.services.lesson_service import LessonService
 from src.core.services.llm_service import get_llm_service
-from src.core.services.memory_service import MemoryService
 from src.core.services.message_service import MessageService
 from src.core.services.mood_service import MoodService
 from src.core.services.status_service import StatusService
+from src.memory.memory.service import MemoryService
 
 logger = logging.getLogger(__name__)
 
 router = Router()
 
 # Load admin IDs
-ADMIN_IDS = set(
-    int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()
-)
+ADMIN_IDS = {int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()}
 
 # Site URL
 SITE_URL = "https://dcmaidbot.theedgestory.org/"
@@ -246,7 +244,7 @@ async def handle_message(message: types.Message):
         emotional_service = EmotionalAnalysisService()
 
         # Check if user is admin
-        from core.services.auth_service import AuthService
+        from src.core.services.auth_service import AuthService
 
         auth_service = AuthService()
         is_admin = auth_service.is_admin(message.from_user.id)
@@ -280,10 +278,10 @@ async def handle_message(message: types.Message):
         )
 
         # Import tools for agentic behavior
-        from core.tools.lesson_tools import LESSON_TOOLS
-        from core.tools.memory_tools import MEMORY_TOOLS
-        from core.tools.tool_executor import ToolExecutor
-        from core.tools.web_search_tools import WEB_SEARCH_TOOLS
+        from src.core.tools.lesson_tools import LESSON_TOOLS
+        from src.core.tools.memory_tools import MEMORY_TOOLS
+        from src.core.tools.tool_executor import ToolExecutor
+        from src.core.tools.web_search_tools import WEB_SEARCH_TOOLS
 
         # Build tools list (admins get lesson tools, non-admins don't)
         all_tools = MEMORY_TOOLS + WEB_SEARCH_TOOLS
@@ -430,7 +428,7 @@ async def handle_message(message: types.Message):
         # Fallback to simple response if LLM fails
         logger.error(f"LLM error for user {message.from_user.id}: {e}", exc_info=True)
         await message.reply(
-            f"<b>Myaw~ Something went wrong!</b> 😿\n\n<code>Error: {str(e)}</code>",
+            f"<b>Myaw~ Something went wrong!</b> 😿\n\n<code>Error: {e!s}</code>",
             parse_mode="HTML",
         )
 

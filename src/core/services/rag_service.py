@@ -7,7 +7,7 @@ Implements PRP-006 RAG System functionality.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 try:
     import chromadb
@@ -54,7 +54,7 @@ class RAGService:
             self.initialized = False
 
     async def add_document(
-        self, doc_id: str, content: str, metadata: Optional[Dict] = None
+        self, doc_id: str, content: str, metadata: Optional[dict] = None
     ) -> bool:
         """Add a document to the RAG collection.
 
@@ -86,7 +86,7 @@ class RAGService:
             logger.error(f"Failed to add document {doc_id}: {e}")
             return False
 
-    async def search(self, query: str, n_results: int = 5) -> List[Dict[str, Any]]:
+    async def search(self, query: str, n_results: int = 5) -> list[dict[str, Any]]:
         """Search for relevant documents.
 
         Args:
@@ -150,7 +150,7 @@ class RAGService:
             logger.error(f"Failed to delete document {doc_id}: {e}")
             return False
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         """Check RAG service health.
 
         Returns:

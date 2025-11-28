@@ -20,7 +20,7 @@ router = Router()
 
 
 @router.message(F.text.startswith("/web_search"))
-async def handle_web_search(message: Message, state: FSMContext):
+async def handle_web_search(message: Message, _state: FSMContext):
     """Handle web search command."""
     # Extract search query
     query = (message.text or "").replace("/web_search", "").strip()
@@ -105,7 +105,7 @@ async def handle_web_search(message: Message, state: FSMContext):
 
 
 @router.message(F.text.startswith("/curl"))
-async def handle_curl_request(message: Message, state: FSMContext):
+async def handle_curl_request(message: Message, _state: FSMContext):
     """Handle cURL-like request command."""
     # Extract URL
     command_parts = (message.text or "").split()

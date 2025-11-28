@@ -157,32 +157,32 @@ class Memory(Base):
     @property
     def keywords(self) -> Optional[list[str]]:
         """Get keywords list."""
-        return cast(Optional[list[str]], self._keywords_storage)
+        return cast("Optional[list[str]]", self._keywords_storage)
 
     @keywords.setter
     def keywords(self, value: Optional[list[str]]) -> None:
         """Set keywords list."""
-        self._keywords_storage = cast(Any, value)
+        self._keywords_storage = cast("Any", value)
 
     @property
     def tags(self) -> Optional[list[str]]:
         """Get tags list."""
-        return cast(Optional[list[str]], self._tags_storage)
+        return cast("Optional[list[str]]", self._tags_storage)
 
     @tags.setter
     def tags(self, value: Optional[list[str]]) -> None:
         """Set tags list."""
-        self._tags_storage = cast(Any, value)
+        self._tags_storage = cast("Any", value)
 
     @property
     def evolution_triggers(self) -> Optional[list[int]]:
         """Get evolution triggers list."""
-        return cast(Optional[list[int]], self._evolution_triggers_storage)
+        return cast("Optional[list[int]]", self._evolution_triggers_storage)
 
     @evolution_triggers.setter
     def evolution_triggers(self, value: Optional[list[int]]) -> None:
         """Set evolution triggers list."""
-        self._evolution_triggers_storage = cast(Any, value)
+        self._evolution_triggers_storage = cast("Any", value)
 
     def __repr__(self) -> str:
         cats = [c.name for c in self.categories] if self.categories else []

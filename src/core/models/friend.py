@@ -12,6 +12,7 @@ from enum import Enum
 from sqlalchemy import (
     Column,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     String,
@@ -40,8 +41,18 @@ class Friendship(Base):
     __tablename__ = "friendships"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    user_id = Column(Integer, nullable=False, comment="User who initiated friendship")
-    friend_id = Column(Integer, nullable=False, comment="User who received friendship")
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        comment="User who initiated friendship",
+    )
+    friend_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        comment="User who received friendship",
+    )
     status: Column[FriendshipStatus] = Column(
         SQLEnum(FriendshipStatus),
         nullable=False,
@@ -59,13 +70,9 @@ class Friendship(Base):
         Text, nullable=True, comment="Reason for blocking if status=blocked"
     )
 
-    # Relationships
-    user = relationship(
-        "User", foreign_keys=[user_id], back_populates="friendships_initiated"
-    )
-    friend = relationship(
-        "User", foreign_keys=[friend_id], back_populates="friendships_received"
-    )
+    # Relationships - removed back_populates since User model doesn't have these relationships yet
+    user = relationship("User", foreign_keys=[user_id])
+    friend = relationship("User", foreign_keys=[friend_id])
 
     # Indexes for performance
     __table_args__ = (
@@ -77,7 +84,10 @@ class Friendship(Base):
     )
 
     def __repr__(self):
-        return f"<Friendship(id={self.id}, user_id={self.user_id}, friend_id={self.friend_id}, status={self.status})>"
+        return (
+            f"<Friendship(id={self.id}, user_id={self.user_id}, "
+            f"friend_id={self.friend_id}, status={self.status})>"
+        )
 
     def to_dict(self):
         """Convert friendship to dictionary."""
@@ -126,8 +136,15 @@ class FriendRequest(Base):
     __tablename__ = "friend_requests"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    from_user_id = Column(Integer, nullable=False, comment="User sending request")
-    to_user_id = Column(Integer, nullable=False, comment="User receiving request")
+    from_user_id = Column(
+        Integer, ForeignKey("users.id"), nullable=False, comment="User sending request"
+    )
+    to_user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        comment="User receiving request",
+    )
     status = Column(
         String(20),
         nullable=False,
@@ -150,7 +167,10 @@ class FriendRequest(Base):
     )
 
     def __repr__(self):
-        return f"<FriendRequest(id={self.id}, from_user={self.from_user_id}, to_user={self.to_user_id}, status={self.status})>"
+        return (
+            f"<FriendRequest(id={self.id}, from_user={self.from_user_id}, "
+            f"to_user={self.to_user_id}, status={self.status})>"
+        )
 
     def to_dict(self):
         """Convert friend request to dictionary."""

@@ -7,10 +7,11 @@ for cross-platform dcmaidbot functionality.
 """
 
 import asyncio
+import contextlib
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Optional, Union
 
 import discord
 
@@ -165,10 +166,8 @@ class DiscordService:
             await self.bot.close()
         if self._connection_task:
             self._connection_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._connection_task
-            except asyncio.CancelledError:
-                pass
 
     async def _on_ready(self):
         """Handle bot ready event."""
@@ -193,7 +192,7 @@ class DiscordService:
 
     async def send_message(
         self, user_id: int, content: Union[str, RichContent], **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send message via Discord Bot API."""
         if not self.bot or not self.bot.connected:
             return {
@@ -246,8 +245,8 @@ class DiscordService:
             }
 
     async def send_rich_content_to_user(
-        self, user: discord.User, rich_content: RichContent, **kwargs
-    ) -> Dict[str, Any]:
+        self, user: discord.User, rich_content: RichContent, **_kwargs
+    ) -> dict[str, Any]:
         """Send rich content message to Discord user."""
         try:
             # Prepare embeds
@@ -314,7 +313,7 @@ class DiscordService:
 
     async def send_rich_content(
         self, user_id: int, rich_content: RichContent, **kwargs
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send rich content message via Discord."""
         return await self.send_message(user_id, rich_content, **kwargs)
 
@@ -349,7 +348,7 @@ class DiscordService:
 
     def _extract_embeds_from_markdown(
         self, content: str
-    ) -> tuple[str, Optional[List[Embed]]]:
+    ) -> tuple[str, Optional[list[Embed]]]:
         """Extract embed definitions from markdown content."""
         embeds = []
 
@@ -373,7 +372,7 @@ class DiscordService:
 
     def _extract_buttons_from_markdown(
         self, content: str
-    ) -> tuple[str, Optional[List[InlineButton]]]:
+    ) -> tuple[str, Optional[list[InlineButton]]]:
         """Extract button definitions from markdown content."""
         buttons = []
 
@@ -446,8 +445,8 @@ class DiscordService:
 
     def _create_view_from_components(
         self,
-        buttons: Optional[List[InlineButton]] = None,
-        components: Optional[List[Any]] = None,
+        buttons: Optional[list[InlineButton]] = None,
+        components: Optional[list[Any]] = None,
     ) -> Optional[discord.ui.View]:
         """Create Discord view from buttons and components."""
         if not buttons and not components:
@@ -522,7 +521,7 @@ class DiscordService:
 
         return callback
 
-    def _create_select_callback(self, callback_data: str):
+    def _create_select_callback(self, _callback_data: str):
         """Create select menu callback function."""
 
         async def callback(interaction: discord.Interaction):
@@ -543,7 +542,7 @@ class DiscordService:
         return callback
 
     def _parse_allowed_mentions(
-        self, allowed_mentions: Optional[Dict[str, Any]]
+        self, allowed_mentions: Optional[dict[str, Any]]
     ) -> Optional[discord.AllowedMentions]:
         """Parse allowed mentions from RichContent."""
         if not allowed_mentions:
@@ -556,7 +555,7 @@ class DiscordService:
             replied_user=allowed_mentions.get("replied_user", False),
         )
 
-    def create_welcome_buttons(self, user_id: int) -> List[Dict[str, str]]:
+    def create_welcome_buttons(self, user_id: int) -> list[dict[str, str]]:
         """Create standard welcome buttons for Discord."""
         return [
             {"text": "🏠 Explore House", "callback_data": f"explore_house_{user_id}"},
@@ -572,7 +571,7 @@ class DiscordService:
         title: str,
         description: Optional[str] = None,
         color: int = 0x3498DB,
-        fields: Optional[List[Dict[str, Any]]] = None,
+        fields: Optional[list[dict[str, Any]]] = None,
         footer_text: Optional[str] = None,
         thumbnail_url: Optional[str] = None,
         author_name: Optional[str] = None,
@@ -606,22 +605,21 @@ class DiscordService:
         self,
         custom_id: str,
         placeholder: str,
-        options: List[Dict[str, Any]],
+        options: list[dict[str, Any]],
         min_values: int = 1,
         max_values: int = 1,
     ) -> SelectMenu:
         """Create Discord select menu."""
-        select_options = []
-        for option in options:
-            select_options.append(
-                SelectOption(
-                    label=option["label"],
-                    value=option["value"],
-                    description=option.get("description"),
-                    emoji=option.get("emoji"),
-                    default=option.get("default", False),
-                )
+        select_options = [
+            SelectOption(
+                label=option["label"],
+                value=option["value"],
+                description=option.get("description"),
+                emoji=option.get("emoji"),
+                default=option.get("default", False),
             )
+            for option in options
+        ]
 
         return SelectMenu(
             text=placeholder,

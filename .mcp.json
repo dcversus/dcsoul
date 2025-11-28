@@ -1,0 +1,24 @@
+{
+  "servers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "context7"],
+      "description": "Context management server for organizing and retrieving contextual information"
+    },
+    "rube": {
+      "command": "npx",
+      "args": ["-y", "@rube-app/mcp-server"],
+      "description": "Rube app integration server for advanced workflow automation"
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-playwright"],
+      "description": "Playwright automation server for web browser control and testing"
+    }
+  },
+  "defaults": {
+    "timeout": 30000,
+    "retries": 3,
+    "logLevel": "info"
+  }
+}

@@ -6,7 +6,7 @@ It stores embeddings as JSON arrays in PostgreSQL JSON/JSONB columns.
 
 import json
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 import numpy as np
 
@@ -22,7 +22,7 @@ class EmbeddingService:
         # For now, we'll use simple placeholder logic
         self.embedding_dim = 384  # Default for sentence-transformers models
 
-    def create_embedding(self, text: str) -> List[float]:
+    def create_embedding(self, text: str) -> list[float]:
         """Create an embedding for the given text.
 
         Args:
@@ -45,7 +45,7 @@ class EmbeddingService:
 
         # Convert to float values between -1 and 1
         embedding = []
-        for i in range(0, min(len(hash_bytes), self.embedding_dim)):
+        for i in range(min(len(hash_bytes), self.embedding_dim)):
             val = hash_bytes[i] / 127.5 - 1.0  # Normalize to [-1, 1]
             embedding.append(float(val))
 
@@ -56,7 +56,7 @@ class EmbeddingService:
         return embedding[: self.embedding_dim]
 
     def calculate_similarity(
-        self, embedding1: List[float], embedding2: List[float]
+        self, embedding1: list[float], embedding2: list[float]
     ) -> float:
         """Calculate cosine similarity between two embeddings.
 
@@ -84,7 +84,7 @@ class EmbeddingService:
 
         return float(dot_product / (norm1 * norm2))
 
-    def format_embedding_for_db(self, embedding: List[float]) -> str:
+    def format_embedding_for_db(self, embedding: list[float]) -> str:
         """Format embedding for database storage.
 
         Args:
@@ -95,7 +95,7 @@ class EmbeddingService:
         """
         return json.dumps(embedding)
 
-    def parse_embedding_from_db(self, embedding_json: str) -> List[float]:
+    def parse_embedding_from_db(self, embedding_json: str) -> list[float]:
         """Parse embedding from database storage.
 
         Args:
@@ -115,11 +115,11 @@ class EmbeddingService:
 
     def find_similar_memories(
         self,
-        query_embedding: List[float],
-        memory_embeddings: Dict[str, str],
+        query_embedding: list[float],
+        memory_embeddings: dict[str, str],
         threshold: float = 0.5,
         limit: int = 5,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Find similar memories based on embedding similarity.
 
         Args:
@@ -156,7 +156,7 @@ class EmbeddingService:
         results.sort(key=lambda x: x["similarity"], reverse=True)
         return results[:limit]
 
-    async def batch_create_embeddings(self, texts: List[str]) -> List[List[float]]:
+    async def batch_create_embeddings(self, texts: list[str]) -> list[list[float]]:
         """Create embeddings for multiple texts.
 
         Args:

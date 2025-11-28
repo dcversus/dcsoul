@@ -10,7 +10,7 @@ Provides consistent authentication across:
 
 import logging
 import os
-from typing import Optional, Tuple
+from typing import Optional
 
 from src.core.services.api_key_service import get_api_key_service
 from src.core.services.auth_service import AuthService
@@ -58,7 +58,7 @@ class UnifiedAuth:
         query_params: Optional[dict] = None,
         allow_master_key: bool = False,
         master_key: Optional[str] = None,
-    ) -> Tuple[bool, Optional[int], Optional[str]]:
+    ) -> tuple[bool, Optional[int], Optional[str]]:
         """
         Authenticate a request using secure methods only.
 
@@ -119,7 +119,7 @@ class UnifiedAuth:
         self,
         user_id: Optional[int],
         auth_method: str,
-        required_permission: Optional[str] = None,
+        _required_permission: Optional[str] = None,
     ) -> bool:
         """
         Check if user has specific permissions.
@@ -145,10 +145,7 @@ class UnifiedAuth:
             return True  # Master key has full access
 
         # Backward compatibility: NUDGE_SECRET (master key) has all permissions
-        if auth_method == "nudge_secret":
-            return True  # Master key has full access
-
-        return False
+        return auth_method == "nudge_secret"  # Master key has full access
 
 
 # Singleton instance

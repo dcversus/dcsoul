@@ -1,3 +1,12 @@
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING
+
+from aiogram import F, Router
+
+from src.core.services.friend_service import get_friend_service
+
 """
 Friends Handler
 ===============
@@ -6,20 +15,16 @@ Handler for friend system commands and social features.
 Implements PRP-019 Friends System functionality.
 """
 
-import logging
-
-from aiogram import F, Router
-from aiogram.fsm.context import FSMContext
-from aiogram.types import Message
-
-from src.core.services.friend_service import get_friend_service
+if TYPE_CHECKING:
+    from aiogram.fsm.context import FSMContext
+    from aiogram.types import Message
 
 logger = logging.getLogger(__name__)
 router = Router()
 
 
 @router.message(F.text.startswith("/add_friend"))
-async def handle_add_friend(message: Message, state: FSMContext):
+async def handle_add_friend(message: Message, _state: FSMContext):
     """Handle add friend command."""
     try:
         # Parse friend ID from command
@@ -67,7 +72,7 @@ async def handle_add_friend(message: Message, state: FSMContext):
 
 
 @router.message(F.text.startswith("/friends"))
-async def handle_friends_list(message: Message, state: FSMContext):
+async def handle_friends_list(message: Message, _state: FSMContext):
     """Handle friends list command."""
     try:
         user_id = message.from_user.id if message.from_user else 0
@@ -109,7 +114,7 @@ async def handle_friends_list(message: Message, state: FSMContext):
 
 
 @router.message(F.text.startswith("/pending_requests"))
-async def handle_pending_requests(message: Message, state: FSMContext):
+async def handle_pending_requests(message: Message, _state: FSMContext):
     """Handle pending friend requests command."""
     try:
         user_id = message.from_user.id if message.from_user else 0
@@ -151,7 +156,7 @@ async def handle_pending_requests(message: Message, state: FSMContext):
 
 
 @router.message(F.text.startswith("/accept_request"))
-async def handle_accept_request(message: Message, state: FSMContext):
+async def handle_accept_request(message: Message, _state: FSMContext):
     """Handle accept friend request command."""
     try:
         # Parse request ID from command
@@ -198,7 +203,7 @@ async def handle_accept_request(message: Message, state: FSMContext):
 
 
 @router.message(F.text.startswith("/remove_friend"))
-async def handle_remove_friend(message: Message, state: FSMContext):
+async def handle_remove_friend(message: Message, _state: FSMContext):
     """Handle remove friend command."""
     try:
         # Parse friend ID from command

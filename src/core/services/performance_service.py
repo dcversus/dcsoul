@@ -9,7 +9,7 @@ response time tracking, and resource utilization monitoring.
 import asyncio
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 import psutil
 from sqlalchemy import text
@@ -60,13 +60,13 @@ class PerformanceService:
         """
         self.db_engine = db_engine
         self.redis_service = redis_service
-        self.metrics_history: List[PerformanceMetrics] = []
-        self.request_times: List[float] = []
+        self.metrics_history: list[PerformanceMetrics] = []
+        self.request_times: list[float] = []
         self.error_count = 0
         self.total_requests = 0
         self.start_time = time.time()
 
-    async def collect_system_metrics(self) -> Dict[str, Any]:
+    async def collect_system_metrics(self) -> dict[str, Any]:
         """Collect system performance metrics.
 
         Returns:
@@ -102,7 +102,7 @@ class PerformanceService:
             print(f"⚠️  Error collecting system metrics: {e}")
             return {}
 
-    async def test_database_performance(self) -> Dict[str, Any]:
+    async def test_database_performance(self) -> dict[str, Any]:
         """Test database connection and query performance.
 
         Returns:
@@ -172,7 +172,7 @@ class PerformanceService:
                 "status": "error",
             }
 
-    async def test_redis_performance(self) -> Dict[str, Any]:
+    async def test_redis_performance(self) -> dict[str, Any]:
         """Test Redis connection and caching performance.
 
         Returns:
@@ -237,7 +237,7 @@ class PerformanceService:
                 "status": "error",
             }
 
-    async def test_application_performance(self) -> Dict[str, Any]:
+    async def test_application_performance(self) -> dict[str, Any]:
         """Test application-level performance metrics.
 
         Returns:
@@ -246,8 +246,9 @@ class PerformanceService:
         try:
             # Test import performance
             start_time = time.time()
-            from core.services.llm_service import LLMService
             from core.services.memory_service import MemoryService
+
+            from core.services.llm_service import LLMService
 
             import_time_ms = (time.time() - start_time) * 1000
 
@@ -290,7 +291,7 @@ class PerformanceService:
         if len(self.request_times) > 1000:
             self.request_times = self.request_times[-1000:]
 
-    def calculate_performance_summary(self) -> Dict[str, Any]:
+    def calculate_performance_summary(self) -> dict[str, Any]:
         """Calculate performance summary from collected metrics.
 
         Returns:
@@ -331,7 +332,7 @@ class PerformanceService:
             "uptime_seconds": uptime_seconds,
         }
 
-    async def generate_performance_report(self) -> Dict[str, Any]:
+    async def generate_performance_report(self) -> dict[str, Any]:
         """Generate comprehensive performance report.
 
         Returns:
@@ -436,6 +437,8 @@ class PerformanceService:
                 await asyncio.sleep(interval_seconds)
 
             except Exception as e:
+                # PERF203: Exception handling inside while loop is intentional for background monitoring
+                # We want to continue monitoring even if individual iterations fail
                 print(f"⚠️  Error in performance monitoring: {e}")
                 await asyncio.sleep(interval_seconds)
 
@@ -446,8 +449,8 @@ class PerformanceOptimizer:
 
     @staticmethod
     def get_database_optimization_recommendations(
-        db_metrics: Dict[str, Any],
-    ) -> List[str]:
+        db_metrics: dict[str, Any],
+    ) -> list[str]:
         """Get database optimization recommendations.
 
         Args:
@@ -475,8 +478,8 @@ class PerformanceOptimizer:
 
     @staticmethod
     def get_redis_optimization_recommendations(
-        redis_metrics: Dict[str, Any],
-    ) -> List[str]:
+        redis_metrics: dict[str, Any],
+    ) -> list[str]:
         """Get Redis optimization recommendations.
 
         Args:
@@ -504,8 +507,8 @@ class PerformanceOptimizer:
 
     @staticmethod
     def get_system_optimization_recommendations(
-        system_metrics: Dict[str, Any],
-    ) -> List[str]:
+        system_metrics: dict[str, Any],
+    ) -> list[str]:
         """Get system optimization recommendations.
 
         Args:

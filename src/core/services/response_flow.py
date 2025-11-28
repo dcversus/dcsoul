@@ -7,7 +7,6 @@ import random
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Dict
 
 from aiogram import Bot
 from aiogram.types import Message
@@ -63,24 +62,24 @@ class ResponseFlow:
         self.slow_response_range = (30, 120)  # Strangers
 
         # Track recent responses to avoid spam
-        self.recent_responses: Dict[int, datetime] = {}
+        self.recent_responses: dict[int, datetime] = {}
         self.response_cooldown = timedelta(minutes=2)
 
         # Track chat activity
-        self.chat_activity: Dict[int, datetime] = {}
-        self.last_bot_response: Dict[int, datetime] = {}
+        self.chat_activity: dict[int, datetime] = {}
+        self.last_bot_response: dict[int, datetime] = {}
 
     async def should_respond(self, message: Message) -> ResponseDecision:
         """Determine if and how to respond to a message."""
 
         # Get user classification
-        user_type = await self._classify_user(message.from_user.id, message.chat.id)
+        user_type = await self._classify_user(message.from_user.id)
 
         # Check for mentions
         is_mentioned = await self._is_bot_mentioned(message)
 
         # Check chat type and admin presence
-        chat_has_admin = await self._chat_has_admin(message.chat.id)
+        chat_has_admin = await self._chat_has_admin()
         is_personal_chat = message.chat.type in ["private"]
 
         # Determine priority
@@ -92,12 +91,11 @@ class ResponseFlow:
         )
 
         # Calculate delay
-        delay = self._calculate_delay(user_type, priority, message.chat.id)
+        delay = self._calculate_delay(user_type, priority)
 
         # Determine if should respond
         should_respond = await self._should_respond_logic(
             message=message,
-            user_type=user_type,
             priority=priority,
             delay=delay,
             chat_has_admin=chat_has_admin,
@@ -123,7 +121,7 @@ class ResponseFlow:
             reason=reason,
         )
 
-    async def _classify_user(self, user_id: int, chat_id: int) -> UserType:
+    async def _classify_user(self, user_id: int) -> UserType:
         """Classify the user type for response logic."""
 
         # Check if admin
@@ -165,7 +163,7 @@ class ResponseFlow:
         bot_names = ["dcmaidbot", "dcnotabot", "bot", "девочка", "кавай", "nya"]
         return any(name in text_lower for name in bot_names)
 
-    async def _chat_has_admin(self, chat_id: int) -> bool:
+    async def _chat_has_admin(self) -> bool:
         """Check if any admin is present in the chat."""
 
         # For now, assume admins might be in any chat
@@ -200,9 +198,7 @@ class ResponseFlow:
         # Low priority for group messages
         return ResponsePriority.LOW
 
-    def _calculate_delay(
-        self, user_type: UserType, priority: ResponsePriority, chat_id: int
-    ) -> int:
+    def _calculate_delay(self, user_type: UserType, priority: ResponsePriority) -> int:
         """Calculate response delay based on user type and priority."""
 
         # Immediate response for highest priority
@@ -228,7 +224,6 @@ class ResponseFlow:
     async def _should_respond_logic(
         self,
         message: Message,
-        user_type: UserType,
         priority: ResponsePriority,
         delay: int,
         chat_has_admin: bool,
@@ -252,10 +247,7 @@ class ResponseFlow:
             return False
 
         # Check bot activity level (avoid being too active)
-        if await self._is_bot_too_active(message.chat.id):
-            return False
-
-        return True
+        return not await self._is_bot_too_active(message.chat.id)
 
     async def _is_in_cooldown(self, user_id: int, chat_id: int) -> bool:
         """Check if bot is in cooldown for this user/chat."""
@@ -263,23 +255,19 @@ class ResponseFlow:
         cooldown_key = f"{user_id}:{chat_id}"
         last_response = self.recent_responses.get(cooldown_key)
 
-        if last_response:
-            if datetime.utcnow() - last_response < self.response_cooldown:
-                return True
-
-        return False
+        return bool(
+            last_response and datetime.utcnow() - last_response < self.response_cooldown
+        )
 
     async def _is_bot_too_active(self, chat_id: int) -> bool:
         """Check if bot has been too active in this chat recently."""
 
         last_response = self.last_bot_response.get(chat_id)
 
-        if last_response:
-            # Don't respond if we've responded in the last 5 minutes
-            if datetime.utcnow() - last_response < timedelta(minutes=5):
-                return True
-
-        return False
+        # Don't respond if we've responded in the last 5 minutes
+        return bool(
+            last_response and datetime.utcnow() - last_response < timedelta(minutes=5)
+        )
 
     def _determine_response_type(
         self, message: Message, user_type: UserType, priority: ResponsePriority
@@ -416,7 +404,7 @@ class ResponseFlow:
         for chat_id in old_responses:
             del self.last_bot_response[chat_id]
 
-    async def get_response_stats(self) -> Dict:
+    async def get_response_stats(self) -> dict:
         """Get statistics about response behavior."""
 
         now = datetime.utcnow()

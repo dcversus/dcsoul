@@ -48,21 +48,15 @@ RUN addgroup --system app && adduser --system --ingroup app app
 
 COPY --from=builder /opt/venv /opt/venv
 
-COPY --chown=app:app bot.py ./
-COPY --chown=app:app bot_webhook.py ./
-COPY --chown=app:app database.py ./
-COPY --chown=app:app version.txt ./
+COPY --chown=app:app main.py ./
 COPY --chown=app:app CHANGELOG.md ./
-COPY --chown=app:app alembic.ini ./
+COPY --chown=app:app alembic/alembic.ini ./alembic/
 COPY --chown=app:app alembic/ ./alembic/
-COPY --chown=app:app handlers/ ./handlers/
-COPY --chown=app:app middlewares/ ./middlewares/
-COPY --chown=app:app models/ ./models/
-COPY --chown=app:app services/ ./services/
-COPY --chown=app:app tools/ ./tools/
+COPY --chown=app:app src/ ./src/
 COPY --chown=app:app static/ ./static/
-COPY --chown=app:app config/ ./config/
-COPY --chown=app:app conftest.py ./
+COPY --chown=app:app pyproject.toml ./
+COPY --chown=app:app requirements.txt ./
+COPY --chown=app:app run.sh ./
 
 USER app
 
@@ -71,4 +65,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 EXPOSE 8080
 
-CMD ["sh", "-c", "if [ \"$WEBHOOK_MODE\" = \"true\" ]; then python -u bot_webhook.py; else python -u bot.py; fi"]
+CMD ["python", "-u", "main.py"]

@@ -6,7 +6,7 @@ Create Date: 2025-11-03 22:00:00.000000
 
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
 import sqlalchemy as sa
 
@@ -14,9 +14,9 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c3f3ebfc3d19"
-down_revision: Union[str, None] = "a1197e0dd7ca"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str = "a1197e0dd7ca"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def upgrade() -> None:
@@ -73,7 +73,8 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Drop tables
     op.drop_index(
-        op.f("ix_user_relationships_user_id"), table_name="user_relationships"
+        op.f("ix_user_relationships_user_id"),
+        table_name="user_relationships",
     )
     op.drop_table("user_relationships")
     op.drop_index(op.f("ix_bot_moods_id"), table_name="bot_moods")

@@ -6,23 +6,21 @@ Create Date: 2025-11-03 14:56:09.219802
 
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
 # revision identifiers, used by Alembic.
 revision: str = "a027e3b9e6eb"
-down_revision: Union[str, Sequence[str], None] = (
+down_revision: str = (
     "c3f3ebfc3d19",
     "prp009_tool_execution",
 )
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def upgrade() -> None:
     """Upgrade schema."""
-    pass
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    pass

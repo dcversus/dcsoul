@@ -1,7 +1,9 @@
 #!/bin/bash
-# Production deployment script with safety checks and rollbacks
 
-set -euo pipefail
+# DCMaidBot Deployment Script
+# Comprehensive deployment automation for production environments
+
+set -e
 
 # Colors for output
 RED='\033[0;31m'
@@ -11,332 +13,294 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Configuration
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-MIGRATION_SCRIPT="$PROJECT_ROOT/scripts/migrate.py"
+DEPLOY_ENV=${DEPLOY_ENV:-staging}
+DOCKER_REGISTRY=${DOCKER_REGISTRY:-ghcr.io}
+IMAGE_NAME=${IMAGE_NAME:-dcmaidbot}
+VERSION=${VERSION:-latest}
+NAMESPACE=${NAMESPACE:-dcmaidbot}
 
-# Default values
-ENVIRONMENT="${ENVIRONMENT:-production}"
-SKIP_BACKUP="${SKIP_BACKUP:-false}"
-DRY_RUN="${DRY_RUN:-false}"
-FORCE="${FORCE:-false}"
-HEALTH_CHECK_TIMEOUT="${HEALTH_CHECK_TIMEOUT:-300}"
-
-# Parse arguments
-ARGS=()
-while [[ $# -gt 0 ]]; do
-    case $1 in
-        --env)
-            ENVIRONMENT="$2"
-            shift 2
-            ;;
-        --skip-backup)
-            SKIP_BACKUP=true
-            shift
-            ;;
-        --dry-run)
-            DRY_RUN=true
-            shift
-            ;;
-        --force)
-            FORCE=true
-            shift
-            ;;
-        --health-check-timeout)
-            HEALTH_CHECK_TIMEOUT="$2"
-            shift 2
-            ;;
-        -h|--help)
-            cat <<EOF
-Production deployment script for DCMAIDBot
-
-USAGE:
-    $0 [OPTIONS]
-
-OPTIONS:
-    --env <name>           Environment to deploy to (default: production)
-    --skip-backup          Skip database backup
-    --dry-run              Show what would be done without executing
-    --force                Skip confirmation prompts
-    --health-check-timeout <seconds>
-                           Timeout for health checks (default: 300)
-    -h, --help            Show this help
-
-EXAMPLES:
-    $0 --env staging
-    $0 --dry-run
-    $0 --skip-backup --force
-
-EOF
-            exit 0
-            ;;
-        *)
-            ARGS+=("$1")
-            shift
-            ;;
-    esac
-done
-
-# Logging functions
+# Logging function
 log() {
-    echo -e "${BLUE}[$(date +'%Y-%m-%d %H:%M:%S')] $1${NC}"
-}
-
-info() {
-    echo -e "${GREEN}✓ $1${NC}"
-}
-
-warn() {
-    echo -e "${YELLOW}⚠ $1${NC}"
+    echo -e "${BLUE}[$(date +'%Y-%m-%d %H:%M:%S')]${NC} $1"
 }
 
 error() {
-    echo -e "${RED}✗ $1${NC}"
+    echo -e "${RED}[ERROR]${NC} $1"
+    exit 1
+}
+
+warning() {
+    echo -e "${YELLOW}[WARNING]${NC} $1"
+}
+
+success() {
+    echo -e "${GREEN}[SUCCESS]${NC} $1"
 }
 
 # Check prerequisites
 check_prerequisites() {
     log "Checking prerequisites..."
 
-    # Check if we're in the right directory
-    if [[ ! -f "$PROJECT_ROOT/main.py" ]]; then
-        error "main.py not found. Are you in the project root?"
-        exit 1
+    # Check if docker is installed
+    if ! command -v docker &> /dev/null; then
+        error "Docker is not installed"
     fi
 
-    # Check if migration script exists
-    if [[ ! -f "$MIGRATION_SCRIPT" ]]; then
-        error "Migration script not found: $MIGRATION_SCRIPT"
-        exit 1
+    # Check if kubectl is installed (for Kubernetes deployment)
+    if [[ "$USE_K8S" == "true" ]] && ! command -v kubectl &> /dev/null; then
+        error "kubectl is not installed"
     fi
 
-    # Check database connection
-    if [[ -z "${DATABASE_URL:-}" ]]; then
-        error "DATABASE_URL environment variable is required"
-        exit 1
+    # Check if helm is installed (for Helm charts)
+    if [[ "$USE_HELM" == "true" ]] && ! command -v helm &> /dev/null; then
+        error "Helm is not installed"
     fi
 
-    # Check required tools
-    for tool in python3 docker git; do
-        if ! command -v "$tool" &> /dev/null; then
-            error "Required tool not found: $tool"
-            exit 1
-        fi
-    done
-
-    info "Prerequisites check passed"
-}
-
-# Create backup
-create_backup() {
-    if [[ "$SKIP_BACKUP" == "true" ]]; then
-        warn "Skipping backup as requested"
-        return 0
+    # Check environment variables
+    if [[ -z "$DATABASE_URL" ]]; then
+        error "DATABASE_URL environment variable is not set"
     fi
 
-    log "Creating database backup..."
-    if python3 "$MIGRATION_SCRIPT" --backup; then
-        info "Backup created successfully"
-    else
-        warn "Backup failed, continuing anyway..."
-    fi
-}
-
-# Run migrations
-run_migrations() {
-    log "Running database migrations..."
-
-    local cmd=(python3 "$MIGRATION_SCRIPT" upgrade)
-    if [[ "$DRY_RUN" == "true" ]]; then
-        cmd+=(--dry-run)
+    if [[ -z "$BOT_TOKEN" ]]; then
+        warning "BOT_TOKEN is not set - bot features will be disabled"
     fi
 
-    if "${cmd[@]}"; then
-        info "Migrations completed successfully"
-    else
-        error "Migration failed!"
-        return 1
-    fi
+    success "Prerequisites check completed"
 }
 
 # Build Docker image
 build_image() {
     log "Building Docker image..."
 
-    local image_name="dcmaidbot"
-    local image_tag="${image_tag:-$(date +%Y%m%d_%H%M%S)}"
-    local full_image="${image_name}:${image_tag}"
+    local full_image_name="${DOCKER_REGISTRY}/${IMAGE_NAME}:${VERSION}"
 
-    if [[ "$DRY_RUN" == "true" ]]; then
-        info "DRY RUN: Would build image: $full_image"
-        return 0
+    # Build with build cache
+    docker buildx build \
+        --platform linux/amd64,linux/arm64 \
+        --tag "${full_image_name}" \
+        --cache-from type=gha \
+        --cache-to type=gha,mode=max \
+        --push \
+        .
+
+    success "Docker image built and pushed: ${full_image_name}"
+}
+
+# Run tests before deployment
+run_tests() {
+    log "Running pre-deployment tests..."
+
+    # Run unit tests
+    ./run.sh test-unit --coverage || error "Unit tests failed"
+
+    # Run E2E tests
+    ./run.sh test-e2e || error "E2E tests failed"
+
+    # Run security scans
+    if command -v trivy &> /dev/null; then
+        log "Running security scan..."
+        trivy image --exit-code 0 --severity HIGH,CRITICAL "${DOCKER_REGISTRY}/${IMAGE_NAME}:${VERSION}" || error "Security scan found critical vulnerabilities"
     fi
 
-    if docker build -t "$full_image" .; then
-        info "Docker image built successfully: $full_image"
+    success "All tests passed"
+}
 
-        # Tag as latest
-        docker tag "$full_image" "${image_name}:latest"
+# Deploy with Docker Compose
+deploy_docker_compose() {
+    log "Deploying with Docker Compose..."
 
-        # Export image name for later use
-        export DEPLOYED_IMAGE="$full_image"
+    # Set environment variables
+    export DOCKER_REGISTRY=${DOCKER_REGISTRY}
+    export IMAGE_NAME=${IMAGE_NAME}
+    export VERSION=${VERSION}
+    export DEPLOY_ENV=${DEPLOY_ENV}
+
+    # Copy environment-specific compose file
+    local compose_file="docker-compose.${DEPLOY_ENV}.yml"
+    if [[ ! -f "$compose_file" ]]; then
+        log "Using default monitoring compose file"
+        compose_file="docker-compose.monitoring.yml"
+    fi
+
+    # Deploy or update
+    if docker-compose -f "$compose_file" ps | grep -q "Up"; then
+        log "Services already running, updating..."
+        docker-compose -f "$compose_file" pull
+        docker-compose -f "$compose_file" up -d --no-deps dcmaidbot
     else
-        error "Docker build failed!"
-        return 1
+        log "Starting services..."
+        docker-compose -f "$compose_file" up -d
     fi
+
+    success "Docker Compose deployment completed"
 }
 
 # Deploy to Kubernetes
-deploy_k8s() {
+deploy_kubernetes() {
     log "Deploying to Kubernetes..."
 
-    if [[ -z "${KUBECONFIG:-}" ]] && [[ ! -f "$HOME/.kube/config" ]]; then
-        warn "No Kubernetes configuration found, skipping K8s deployment"
-        return 0
-    fi
+    # Create namespace if it doesn't exist
+    kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
 
-    # Check if kubectl is available
-    if ! command -v kubectl &> /dev/null; then
-        warn "kubectl not found, skipping K8s deployment"
-        return 0
-    fi
+    # Apply secrets
+    kubectl apply -f k8s/secrets/ -n "${NAMESPACE}" || error "Failed to apply secrets"
 
-    if [[ "$DRY_RUN" == "true" ]]; then
-        info "DRY RUN: Would deploy to Kubernetes"
-        return 0
-    fi
+    # Apply ConfigMaps
+    kubectl apply -f k8s/configmaps/ -n "${NAMESPACE}" || error "Failed to apply configmaps"
 
-    # Get current deployment
-    local namespace="${KUBE_NAMESPACE:-dcmaidbot}"
-    local deployment="${DEPLOYMENT_NAME:-dcmaidbot}"
-
-    # Update deployment with new image
-    if kubectl set image deployment/"$deployment" "$deployment=$DEPLOYED_IMAGE" -n "$namespace"; then
-        info "Kubernetes deployment updated"
+    # Deploy with Helm if available
+    if [[ "$USE_HELM" == "true" ]] && [[ -d "helm/dcmaidbot" ]]; then
+        helm upgrade --install dcmaidbot helm/dcmaidbot \
+            --namespace "${NAMESPACE}" \
+            --set image.tag="${VERSION}" \
+            --set environment="${DEPLOY_ENV}" \
+            --wait \
+            --timeout=10m
+    else
+        # Apply Kubernetes manifests
+        kubectl apply -f k8s/ -n "${NAMESPACE}"
 
         # Wait for rollout
-        if kubectl rollout status deployment/"$deployment" -n "$namespace" --timeout="${HEALTH_CHECK_TIMEOUT}s"; then
-            info "Rollout completed successfully"
-        else
-            error "Rollout failed!"
-            return 1
-        fi
-    else
-        error "Failed to update Kubernetes deployment"
-        return 1
+        kubectl rollout status deployment/dcmaidbot -n "${NAMESPACE}" --timeout=300s
     fi
+
+    success "Kubernetes deployment completed"
 }
 
-# Health check
-health_check() {
-    log "Performing health checks..."
+# Health checks
+health_checks() {
+    log "Running health checks..."
 
-    local health_url="${HEALTH_URL:-http://localhost:8080/health}"
-    local timeout="$HEALTH_CHECK_TIMEOUT"
-    local interval=5
-    local elapsed=0
+    local health_url=""
+    local max_attempts=30
+    local attempt=1
 
-    while [[ $elapsed -lt $timeout ]]; do
-        if curl -sf "$health_url" > /dev/null 2>&1; then
-            info "Health check passed"
-            return 0
+    # Determine health check URL based on deployment method
+    if [[ "$USE_K8S" == "true" ]]; then
+        # Get service URL from Kubernetes
+        health_url=$(kubectl get svc dcmaidbot -n "${NAMESPACE}" -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo "")
+        if [[ -n "$health_url" ]]; then
+            health_url="http://${health_url}/health"
+        else
+            # Use port-forward for local testing
+            kubectl port-forward svc/dcmaidbot 8080:8080 -n "${NAMESPACE}" &
+            local port_forward_pid=$!
+            sleep 5
+            health_url="http://localhost:8080/health"
+        fi
+    else
+        health_url="http://localhost:8080/health"
+    fi
+
+    # Wait for service to be healthy
+    while [[ $attempt -le $max_attempts ]]; do
+        if curl -f -s "$health_url" > /dev/null; then
+            success "Health check passed"
+            break
         fi
 
-        echo -n "."
-        sleep $interval
-        elapsed=$((elapsed + interval))
+        if [[ $attempt -eq $max_attempts ]]; then
+            error "Health check failed after $max_attempts attempts"
+        fi
+
+        log "Health check attempt $attempt/$max_attempts failed, retrying in 10 seconds..."
+        sleep 10
+        ((attempt++))
     done
 
-    error "Health check failed after ${timeout}s"
-    return 1
+    # Clean up port-forward if used
+    if [[ -n "$port_forward_pid" ]]; then
+        kill $port_forward_pid 2>/dev/null || true
+    fi
 }
 
-# Rollback on failure
+# Rollback function
 rollback() {
-    error "Deployment failed! Initiating rollback..."
+    log "Initiating rollback..."
 
-    # Rollback migrations
-    log "Rolling back migrations..."
-    if python3 "$MIGRATION_SCRIPT" downgrade -1; then
-        info "Migration rollback completed"
+    if [[ "$USE_K8S" == "true" ]]; then
+        kubectl rollout undo deployment/dcmaidbot -n "${NAMESPACE}"
+        kubectl rollout status deployment/dcmaidbot -n "${NAMESPACE}" --timeout=300s
     else
-        error "Migration rollback failed!"
-    fi
+        # Get previous image tag
+        local previous_tag=$(docker images --format "table {{.Repository}}:{{.Tag}}" | grep "${DOCKER_REGISTRY}/${IMAGE_NAME}" | head -2 | tail -1 | cut -d':' -f2)
 
-    # Rollback Kubernetes deployment
-    if command -v kubectl &> /dev/null && [[ -n "${KUBECONFIG:-}" || -f "$HOME/.kube/config" ]]; then
-        log "Rolling back Kubernetes deployment..."
-        local namespace="${KUBE_NAMESPACE:-dcmaidbot}"
-        local deployment="${DEPLOYMENT_NAME:-dcmaidbot}"
-
-        if kubectl rollout undo deployment/"$deployment" -n "$namespace"; then
-            info "Kubernetes rollback completed"
+        if [[ -n "$previous_tag" ]]; then
+            export VERSION="$previous_tag"
+            docker-compose -f "docker-compose.${DEPLOY_ENV}.yml" up -d --no-deps dcmaidbot
         else
-            error "Kubernetes rollback failed!"
+            error "No previous image found for rollback"
         fi
     fi
 
-    error "Rollback completed. Please investigate the failure."
+    success "Rollback completed"
+}
+
+# Cleanup function
+cleanup() {
+    log "Cleaning up..."
+
+    # Remove old Docker images (keep last 5 versions)
+    docker images --format "table {{.Repository}}:{{.Tag}}" | grep "${DOCKER_REGISTRY}/${IMAGE_NAME}" | tail -n +6 | awk '{print $1":"$2}' | xargs -r docker rmi -f
+
+    success "Cleanup completed"
 }
 
 # Main deployment flow
 main() {
-    log "Starting DCMAIDBot deployment to $ENVIRONMENT environment"
+    log "Starting DCMaidBot deployment to ${DEPLOY_ENV}..."
 
-    # Confirmation prompt
-    if [[ "$FORCE" != "true" ]] && [[ "$DRY_RUN" != "true" ]]; then
-        echo
-        warn "You are about to deploy to $ENVIRONMENT environment"
-        warn "This will:"
-        warn "  1. Create a database backup (unless --skip-backup is used)"
-        warn "  2. Run database migrations"
-        warn "  3. Build and deploy a new Docker image"
-        warn "  4. Update Kubernetes deployment"
-        echo
-        read -p "Are you sure you want to continue? (yes/no): " -r
-        if [[ ! $REPLY =~ ^[Yy][Ee][Ss]$ ]]; then
-            log "Deployment cancelled"
-            exit 0
-        fi
-    fi
+    # Handle command line arguments
+    case "${1:-deploy}" in
+        "build")
+            check_prerequisites
+            build_image
+            ;;
+        "test")
+            run_tests
+            ;;
+        "deploy")
+            check_prerequisites
+            run_tests
+            build_image
 
-    # Run deployment steps
-    check_prerequisites
-    create_backup || true  # Don't fail on backup error
+            if [[ "$USE_K8S" == "true" ]]; then
+                deploy_kubernetes
+            else
+                deploy_docker_compose
+            fi
 
-    if ! run_migrations; then
-        rollback
-        exit 1
-    fi
+            health_checks
+            cleanup
+            ;;
+        "rollback")
+            rollback
+            ;;
+        "health")
+            health_checks
+            ;;
+        "cleanup")
+            cleanup
+            ;;
+        *)
+            echo "Usage: $0 {build|test|deploy|rollback|health|cleanup}"
+            echo "Environment variables:"
+            echo "  DEPLOY_ENV: deployment environment (staging|production)"
+            echo "  DOCKER_REGISTRY: Docker registry URL"
+            echo "  IMAGE_NAME: Docker image name"
+            echo "  VERSION: Image version/tag"
+            echo "  USE_K8S: Use Kubernetes deployment (true|false)"
+            echo "  USE_HELM: Use Helm charts (true|false)"
+            echo "  NAMESPACE: Kubernetes namespace"
+            exit 1
+            ;;
+    esac
 
-    if ! build_image; then
-        rollback
-        exit 1
-    fi
-
-    if ! deploy_k8s; then
-        rollback
-        exit 1
-    fi
-
-    if ! health_check; then
-        rollback
-        exit 1
-    fi
-
-    # Success!
-    echo
-    info "=================================="
-    info "✅ Deployment completed successfully!"
-    info "=================================="
-    info "Deployed image: ${DEPLOYED_IMAGE:-N/A}"
-    info "Environment: $ENVIRONMENT"
-    info "Time: $(date)"
-    echo
+    success "Deployment process completed successfully!"
 }
 
-# Error handling
-trap 'error "Script failed at line $LINENO"' ERR
+# Trap to handle cleanup on exit
+trap 'cleanup' EXIT
 
-# Run main function
-main "${ARGS[@]}"
+# Run main function with all arguments
+main "$@"

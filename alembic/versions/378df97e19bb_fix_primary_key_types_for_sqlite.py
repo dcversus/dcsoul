@@ -8,15 +8,15 @@ This migration fixes primary key types from BigInteger to Integer
 for SQLite compatibility. SQLite doesn't handle BigInteger autoincrement properly.
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "378df97e19bb"
-down_revision: Union[str, None] = "a1197e0dd7ca"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str = "a1197e0dd7ca"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def upgrade() -> None:
@@ -36,4 +36,3 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """No changes needed in downgrade."""
-    pass

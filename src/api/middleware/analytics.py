@@ -6,12 +6,17 @@ for analytics and observability.
 """
 
 import time
-from typing import Any, Awaitable, Callable, Dict, Union
+from collections.abc import Awaitable
+from typing import Any, Callable, Union
 
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, ChatJoinRequest, Message
 
-from src.core.services.analytics_service import analytics
+try:
+    from src.core.services.analytics_service import analytics
+except ImportError:
+    # Fallback for when analytics service is not available
+    analytics = None
 
 
 class AnalyticsMiddleware(BaseMiddleware):
@@ -19,12 +24,12 @@ class AnalyticsMiddleware(BaseMiddleware):
 
     async def __call__(
         self,
-        handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]],
+        handler: Callable[[Message, dict[str, Any]], Awaitable[Any]],
         event: Union[Message, CallbackQuery, ChatJoinRequest],
-        data: Dict[str, Any],
+        data: dict[str, Any],
     ) -> Any:
-        # Skip analytics if disabled
-        if not analytics.enabled:
+        # Skip analytics if disabled or not available
+        if not analytics or not getattr(analytics, "enabled", False):
             return await handler(event, data)
 
         start_time = time.time()
@@ -40,45 +45,53 @@ class AnalyticsMiddleware(BaseMiddleware):
                 await self._track_chat_join(event, data)
 
             # Execute the handler
-            result = await handler(event, data)
-            return result
+            return await handler(event, data)
 
         except Exception as e:
             error_type = type(e).__name__
-            analytics.track_error(error_type, "message_handler")
+            if analytics and hasattr(analytics, "track_error"):
+                analytics.track_error(error_type, "message_handler")
             raise
 
         finally:
             # Track processing time
             processing_time = time.time() - start_time
             event_type = type(event).__name__.lower()
-            analytics.metrics.message_processing_time.labels(
-                message_type=event_type
-            ).observe(processing_time)
+            if (
+                analytics
+                and hasattr(analytics, "metrics")
+                and hasattr(analytics.metrics, "message_processing_time")
+            ):
+                analytics.metrics.message_processing_time.labels(
+                    message_type=event_type
+                ).observe(processing_time)
 
-    async def _track_message(self, message: Message, data: Dict[str, Any]):
+    async def _track_message(self, message: Message, _data: dict[str, Any]):
         """Track incoming message"""
         chat_type = message.chat.type
         language = message.from_user.language_code or "en"
 
         # Track the message
-        analytics.track_message(
-            chat_type=chat_type, language=language, status="success"
-        )
+        if analytics and hasattr(analytics, "track_message"):
+            analytics.track_message(
+                chat_type=chat_type, language=language, status="success"
+            )
 
         # Track if it's a command
         if message.text and message.text.startswith("/"):
             command = message.text.split()[0][1:]  # Remove '/'
-            analytics.track_command(command, "success")
+            if analytics and hasattr(analytics, "track_command"):
+                analytics.track_command(command, "success")
 
-    async def _track_callback(self, callback: CallbackQuery, data: Dict[str, Any]):
+    async def _track_callback(self, callback: CallbackQuery, _data: dict[str, Any]):
         """Track callback query (button press)"""
         # Track as interaction
-        analytics.track_message(
-            chat_type=callback.message.chat.type if callback.message else "private",
-            language=callback.from_user.language_code or "en",
-            status="callback",
-        )
+        if analytics and hasattr(analytics, "track_message"):
+            analytics.track_message(
+                chat_type=callback.message.chat.type if callback.message else "private",
+                language=callback.from_user.language_code or "en",
+                status="callback",
+            )
 
         # Track callback data if present
         if callback.data:
@@ -86,14 +99,16 @@ class AnalyticsMiddleware(BaseMiddleware):
             action = (
                 callback.data.split(":")[0] if ":" in callback.data else callback.data
             )
-            analytics.track_command(f"callback_{action}", "success")
+            if analytics and hasattr(analytics, "track_command"):
+                analytics.track_command(f"callback_{action}", "success")
 
     async def _track_chat_join(
-        self, join_request: ChatJoinRequest, data: Dict[str, Any]
+        self, join_request: ChatJoinRequest, _data: dict[str, Any]
     ):
         """Track chat join request"""
-        analytics.track_message(
-            chat_type=join_request.chat.type,
-            language=join_request.from_user.language_code or "en",
-            status="join_request",
-        )
+        if analytics and hasattr(analytics, "track_message"):
+            analytics.track_message(
+                chat_type=join_request.chat.type,
+                language=join_request.from_user.language_code or "en",
+                status="join_request",
+            )

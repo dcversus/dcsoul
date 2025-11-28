@@ -5,9 +5,12 @@ Includes automatic server management for API tests.
 """
 
 import asyncio
+import contextlib
 import logging
 import os
-from typing import AsyncGenerator, Optional
+from collections.abc import AsyncGenerator
+from pathlib import Path
+from typing import Optional
 
 import aiohttp
 import pytest
@@ -16,7 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.core.models.memory import Category
-from src.core.services.database import Base
+from src.infrastructure.database.service import Base
 
 
 def pytest_configure(config):
@@ -39,7 +42,7 @@ elif TEST_DATABASE_URL.startswith("postgresql://"):
     )
 
 
-@pytest.fixture(scope="function")
+@pytest_asyncio.fixture(scope="function")
 async def test_engine():
     """Create test database engine (function-scoped to match async event loop)."""
     engine = create_async_engine(
@@ -61,7 +64,7 @@ async def test_engine():
     await engine.dispose()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def async_session(test_engine):
     """Create async test database session (function-scoped).
 
@@ -78,7 +81,7 @@ async def async_session(test_engine):
         await session.rollback()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_categories(async_session):
     """Create test categories for memory tests."""
     categories = [
@@ -123,7 +126,7 @@ async def test_categories(async_session):
 
 
 @pytest_asyncio.fixture(autouse=True)
-async def cleanup_test_data(async_session):
+async def cleanup_test_data(test_engine):
     """Cleanup test data after each test.
 
     This fixture runs automatically for every test.
@@ -132,6 +135,10 @@ async def cleanup_test_data(async_session):
 
     Note: Using DELETE instead of TRUNCATE to avoid permission issues.
     """
+    async_session_maker = async_sessionmaker(
+        test_engine, class_=AsyncSession, expire_on_commit=False
+    )
+
     yield
 
     # Cleanup after test - ignore missing tables
@@ -146,14 +153,14 @@ async def cleanup_test_data(async_session):
         "lessons",
     ]
 
-    for table in tables:
-        try:
-            await async_session.execute(text(f"DELETE FROM {table}"))
-        except Exception:
-            # Table doesn't exist yet, that's fine
-            pass
+    async with async_session_maker() as session:
+        # PERF203: try-except within loop is acceptable for test cleanup
+        for table in tables:
+            with contextlib.suppress(Exception):
+                # Table doesn't exist yet, that's fine
+                await session.execute(text(f"DELETE FROM {table}"))
 
-    await async_session.commit()
+        await session.commit()
 
 
 # ===== Database Setup Fixtures =====
@@ -170,8 +177,9 @@ async def setup_test_database():
     test_db_path = "test.db"
 
     # Remove existing test database to start fresh
-    if os.path.exists(test_db_path):
-        os.remove(test_db_path)
+    test_db_file = Path(test_db_path)
+    if test_db_file.exists():
+        test_db_file.unlink()
 
     # Set up environment for test database
     original_db_url = os.environ.get("DATABASE_URL")
@@ -226,7 +234,7 @@ async def test_server_url(test_server_port: int) -> str:
 
 
 @pytest_asyncio.fixture(scope="session")
-async def aiohttp_test_server(test_server_port: int) -> AsyncGenerator[str, None]:
+async def aiohttp_test_server(test_server_port: int) -> AsyncGenerator[str]:
     """Start and stop aiohttp server for testing.
 
     This fixture provides:
@@ -277,14 +285,16 @@ async def aiohttp_test_server(test_server_port: int) -> AsyncGenerator[str, None
         max_wait = 10  # seconds
         for i in range(max_wait * 10):  # Check every 0.1 seconds
             try:
-                async with aiohttp.ClientSession() as session:
-                    async with session.get(
+                async with (
+                    aiohttp.ClientSession() as session,
+                    session.get(
                         f"http://localhost:{test_server_port}/health",
                         timeout=aiohttp.ClientTimeout(total=1),
-                    ) as resp:
-                        if resp.status == 200:
-                            break
-            except (aiohttp.ClientError, asyncio.TimeoutError):
+                    ) as resp,
+                ):
+                    if resp.status == 200:
+                        break
+            except (TimeoutError, aiohttp.ClientError):
                 if i % 10 == 0:  # Log every second
                     print(f"Waiting for server to start... ({i // 10}/{max_wait}s)")
                 await asyncio.sleep(0.1)
@@ -305,7 +315,7 @@ async def aiohttp_test_server(test_server_port: int) -> AsyncGenerator[str, None
 @pytest_asyncio.fixture
 async def http_client(
     aiohttp_test_server: str,
-) -> AsyncGenerator[aiohttp.ClientSession, None]:
+) -> AsyncGenerator[aiohttp.ClientSession]:
     """Provide HTTP client for testing with base URL configured."""
     async with aiohttp.ClientSession(base_url=aiohttp_test_server) as session:
         yield session
@@ -346,25 +356,20 @@ def cleanup_test_db():
     yield
 
     # Clean up SQLite test databases
-    import glob
-    import os
 
+    # PERF203: try-except within loop is acceptable for test file cleanup
     # Remove test.db and other SQLite files
     for pattern in ["test.db", "test_*.db", "*.sqlite", "*.sqlite3"]:
-        for db_file in glob.glob(pattern):
-            try:
-                os.remove(db_file)
+        for db_file in Path().glob(pattern):
+            with contextlib.suppress(OSError):
+                db_file.unlink()
                 print(f"Cleaned up test database: {db_file}")
-            except OSError:
-                pass
 
     # Remove journal files
     for pattern in ["*.db-journal", "*.sqlite-journal", "*.sqlite3-journal"]:
-        for journal_file in glob.glob(pattern):
-            try:
-                os.remove(journal_file)
-            except OSError:
-                pass
+        for journal_file in Path().glob(pattern):
+            with contextlib.suppress(OSError):
+                journal_file.unlink()
 
 
 @pytest.fixture(scope="session")
@@ -385,7 +390,7 @@ def configure_test_environment():
     os.environ.setdefault("TEST_MODE", "true")
     os.environ.setdefault("LOG_LEVEL", "WARNING")
 
-    yield
+    return
 
     # Cleanup if needed
 

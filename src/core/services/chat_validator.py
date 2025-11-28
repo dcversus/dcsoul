@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Optional
 
 from aiogram import Bot
 from aiogram.types import ChatMemberUpdated
@@ -28,7 +28,7 @@ class ChatValidationResult:
 
     decision: ChatAccessDecision
     reason: str
-    admin_ids: List[int]
+    admin_ids: list[int]
     admin_present: bool
     added_by_admin: bool
     chat_type: str
@@ -46,12 +46,12 @@ class ChatValidator:
         ]
 
         # Track validation results and decisions
-        self.validation_history: Dict[int, List[ChatValidationResult]] = {}
-        self.leave_attempts: Dict[int, int] = {}
+        self.validation_history: dict[int, list[ChatValidationResult]] = {}
+        self.leave_attempts: dict[int, int] = {}
 
         # Cooldown for validation checks
         self.validation_cooldown = timedelta(hours=1)
-        self.last_validation: Dict[int, datetime] = {}
+        self.last_validation: dict[int, datetime] = {}
 
         # Messages for leaving chats
         self.goodbye_messages = [
@@ -126,7 +126,7 @@ class ChatValidator:
                 chat_type=chat_type,
             )
 
-    async def _get_chat_admins(self, chat_id: int) -> tuple[List[int], bool]:
+    async def _get_chat_admins(self, chat_id: int) -> tuple[list[int], bool]:
         """Get list of admin IDs in the chat and check if any known admin is present."""
 
         try:
@@ -147,7 +147,7 @@ class ChatValidator:
     def _make_validation_decision(
         self,
         chat_type: str,
-        admin_ids: List[int],
+        _admin_ids: list[int],
         admin_present: bool,
         added_by_admin: bool,
     ) -> tuple[ChatAccessDecision, str]:
@@ -189,10 +189,7 @@ class ChatValidator:
         """Check if validation is in cooldown for this chat."""
 
         last_check = self.last_validation.get(chat_id)
-        if last_check:
-            if datetime.utcnow() - last_check < self.validation_cooldown:
-                return True
-        return False
+        return last_check and datetime.utcnow() - last_check < self.validation_cooldown
 
     def _get_last_validation_result(self, chat_id: int) -> ChatValidationResult:
         """Get the last validation result for a chat."""
@@ -267,7 +264,7 @@ class ChatValidator:
         return False
 
     async def _get_goodbye_message(
-        self, validation_result: ChatValidationResult
+        self, _validation_result: ChatValidationResult
     ) -> str:
         """Get an appropriate goodbye message."""
 
@@ -335,7 +332,7 @@ class ChatValidator:
 
         logger.info("Periodic validation check completed")
 
-    async def get_validation_stats(self) -> Dict:
+    async def get_validation_stats(self) -> dict:
         """Get statistics about validation decisions."""
 
         total_chats = len(self.validation_history)
