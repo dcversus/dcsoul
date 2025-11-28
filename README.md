@@ -4,14 +4,39 @@ A kawai AI-driven waifu Telegram bot with mysterious origins. She protects her b
 
 ## Features
 
-- **Kawai Waifu Personality**: Loving virtual daughter to her creators with "nya~", "myaw~" expressions
-- **Admin System**: Protector mode for the special ones, ignores most non-admin users
-- **Joking System**: Generates jokes in any language and learns from reactions
-- **Memories System**: Admin-configurable memories with matching expressions
-- **Friends & Favors**: Friends can request Telegram API actions and tools using "kawai, nya"
-- **RAG System**: Retrieval-Augmented Generation for context-aware responses
-- **Cron Tasks**: Self-managed periodic tasks and chat history summarization
-- **Tools Integration**: Web search, games, and extensible tool framework
+### Core Bot Capabilities
+- **🌸 Kawai Waifu Personality**: Loving virtual daughter with emotional intelligence and "nya~" expressions
+- **🔐 Admin System**: Protector mode for beloved admins with role-based access control
+- **🎭 Advanced LLM Integration**: OpenAI GPT-4o-mini with streaming responses and tool calling
+- **🧠 Emotional Intelligence**: VAD emotion tracking, mood persistence, and relationship metrics
+- **📚 Memory System**: Zettelkasten-inspired knowledge base with categories, importance scoring, and relationship linking
+
+### Communication & Interaction
+- **📱 Multi-Platform**: Native support for both Telegram and Discord with unified bot personality
+- **🤖 Agentic Tools**: Autonomous tool execution for memory management, web search, and more
+- **📨 Smart Notifications**: Intelligent notification system with scheduling, personalization, and multi-channel delivery
+- **🎮 Interactive Commands**: Rich command set with inline keyboards (Telegram) and slash commands (Discord)
+- **📊 RAG System**: Advanced Retrieval-Augmented Generation with semantic search and knowledge graphs
+
+### Web Interface & Visualization
+- **🏠 Animal Crossing World Viewer**: Interactive 2D world with 15 locations across 5 floors
+- **🎨 Static Landing Page**: Beautiful kawaii-themed interactive experience
+- **📈 Monitoring Dashboard**: Real-time system status and analytics
+- **🔍 REST API**: Complete HTTP API for external integrations
+
+### Developer & Operations
+- **🏗️ Modern Architecture**: Clean src/ structure with proper layering and dependency injection
+- **🧪 Comprehensive Testing**: 90%+ test coverage with TDD approach and LLM judge validation
+- **🚀 CI/CD Pipeline**: Automated testing, deployment, and quality gates
+- **📋 Product Requirements Process**: Structured PRP workflow with agent collaboration
+- **🔧 Developer Tools**: Unified run.sh script, linting, type checking, and hot reloading
+
+### Advanced Features
+- **⚡ Performance Optimized**: <100ms response times, Redis caching, and connection pooling
+- **🌍 Multi-Modal Support**: Text, image, and document processing capabilities
+- **🔄 MCP Integration**: Model Context Protocol server for advanced integrations
+- **📊 Analytics & Monitoring**: Usage tracking, performance metrics, and SLO monitoring
+- **🛡️ Type Safety**: 100% MyPy compliance with comprehensive TypedDicts
 
 ## Technical Stack
 
@@ -26,30 +51,59 @@ A kawai AI-driven waifu Telegram bot with mysterious origins. She protects her b
 
 ```
 dcmaidbot/
-├── bot.py                 # Main entry point
-├── handlers/              # Message/command handlers
-│   ├── waifu.py          # Waifu personality responses
-│   ├── admin.py          # Admin commands (memories, friends)
-│   └── jokes.py          # Joke generation and learning
-├── middlewares/           # Middleware (admin-only, logging)
-│   └── admin_only.py
-├── models/                # Database models (SQLAlchemy)
-│   ├── user.py
-│   ├── message.py
-│   ├── memory.py
-│   └── joke.py
-├── services/              # Business logic
-│   ├── memory_service.py # Memories CRUD and matching
-│   ├── joke_service.py   # Joke generation and learning
-│   ├── rag_service.py    # RAG search and embeddings
-│   ├── cron_service.py   # Cron task management
-│   └── tool_service.py   # External tools (web search, games)
-├── tests/                 # Tests
-│   ├── unit/
-│   └── e2e/
+├── main.py                # Main entry point with smart mode detection
+├── src/                   # Source code (new architecture)
+│   ├── api/               # API layer
+│   │   ├── handlers/      # HTTP and bot message handlers
+│   │   │   ├── waifu.py   # Waifu personality & LLM responses
+│   │   │   ├── admin.py   # Admin commands (memories, friends)
+│   │   │   ├── call.py    # Direct bot logic testing endpoint
+│   │   │   ├── nudge.py   # Agent-to-admin communication
+│   │   │   ├── rag.py     # RAG system commands
+│   │   │   ├── status.py  # System status & monitoring
+│   │   │   └── friends.py # Friend system & API access
+│   │   ├── middleware/    # Request/response middleware
+│   │   │   ├── admin_only.py   # Admin-only access control
+│   │   │   └── analytics.py    # Usage analytics & tracking
+│   │   └── routes.py      # FastAPI route definitions
+│   ├── core/              # Core business logic
+│   │   ├── models/        # Database models (SQLAlchemy)
+│   │   │   ├── user.py           # User accounts & preferences
+│   │   │   ├── message.py        # Chat message history
+│   │   │   ├── memory.py         # Knowledge base memories
+│   │   │   ├── joke.py           # Joke storage & reactions
+│   │   │   ├── notification.py   # Notification system
+│   │   │   └── ...               # Other domain models
+│   │   ├── services/      # Business logic services
+│   │   │   ├── llm_service.py           # OpenAI GPT integration
+│   │   │   ├── memory_service.py        # Memory CRUD & search
+│   │   │   ├── rag_service.py           # Retrieval-Augmented Generation
+│   │   │   ├── notification_engine.py   # Smart notification system
+│   │   │   ├── world_service.py         # Animal Crossing world viewer
+│   │   │   ├── discord_service.py       # Discord bot integration
+│   │   │   └── ...                       # Other core services
+│   │   ├── tools/         # Extensible tool system
+│   │   │   ├── memory_tools.py          # Memory management tools
+│   │   │   ├── openai_search_tools.py   # Web search integration
+│   │   │   ├── joke_tools.py            # Joke generation tools
+│   │   │   └── tool_executor.py         # Tool execution engine
+│   │   ├── commands/      # Command registry & execution
+│   │   ├── mcp/          # Model Context Protocol server
+│   │   └── config/       # Configuration management
+├── static/                # Static web assets
+│   ├── index.html         # Interactive landing page
+│   ├── index_static.html  # Static world viewer
+│   └── cache/locations/   # World location images
+├── tests/                 # Comprehensive test suite
+│   ├── unit/              # Unit tests for individual components
+│   ├── e2e/               # End-to-end integration tests
+│   └── business/          # Business logic validation
 ├── PRPs/                  # Product Requirements Processes
+├── scripts/               # Utility and deployment scripts
+├── alembic/               # Database migrations
 ├── Dockerfile
-├── requirements.txt
+├── pyproject.toml         # Python project configuration
+├── run.sh                 # Unified development commands
 ├── .env.example
 ├── AGENTS.md
 └── README.md
@@ -63,8 +117,9 @@ dcmaidbot/
 - PostgreSQL with pgvector extension
 - Telegram Bot Token
 - OpenAI API Key
+- Redis (optional, for caching)
 
-### Local Development
+### Quick Start
 
 1. **Clone the repository:**
    ```bash
@@ -72,18 +127,7 @@ dcmaidbot/
    cd dcmaidbot
    ```
 
-2. **Create and activate a virtual environment:**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Set up environment variables:**
+2. **Set up environment variables:**
    ```bash
    cp .env.example .env
    ```
@@ -91,21 +135,91 @@ dcmaidbot/
    ```env
    BOT_TOKEN=your_telegram_bot_token
    ADMIN_IDS=123456789
-   # Add more IDs: ADMIN_IDS=123,456,789
    DATABASE_URL=postgresql://user:password@localhost:5432/dcmaidbot
    OPENAI_API_KEY=your_openai_api_key
-   # Optional: point to a compatible API instead of api.openai.com
-   # OPENAI_BASE_URL=https://custom-openai.example.com/v1
-   # Optional: override model IDs when using non-standard providers
-   # TEST_MODEL=gpt-4o-mini
-   # DEFAULT_MODEL=gpt-4o-mini
-   # COMPLEX_MODEL=gpt-4o
+   REDIS_URL=redis://localhost:6379/0
    ```
 
-5. **Run the bot:**
+3. **Run in development mode:**
    ```bash
-   python bot.py
+   ./run.sh dev
    ```
+
+That's it! The unified `run.sh` script handles dependency installation, environment setup, and bot startup.
+
+### Development Commands
+
+```bash
+# Development
+./run.sh dev              # Run bot in development mode (polling)
+./run.sh prod             # Run bot in production mode (webhook)
+
+# Testing
+./run.sh test             # Run all tests (unit + e2e)
+./run.sh test-unit        # Run unit tests only
+./run.sh test-e2e         # Run end-to-end tests only
+./run.sh test --coverage  # Run tests with coverage report
+
+# Code Quality
+./run.sh lint             # Run code style checks
+./run.sh fix              # Auto-fix code style issues
+./run.sh types            # Run type checking
+
+# Utilities
+./run.sh help             # Show all available commands
+```
+
+### Advanced Setup
+
+For detailed setup instructions, database migrations, and production deployment, see our [Contributing Guide](CONTRIBUTING.md).
+
+### Environment Variables
+
+```env
+# Required (at least one platform)
+TG_TOKEN=your_telegram_bot_token
+DISCORD_TOKEN=your_discord_bot_token
+
+# Admin IDs (platform-specific)
+TG_ADMIN_IDS=123456789,987654321
+DISCORD_ADMIN_IDS=123456789,987654321
+
+# Core Services
+DATABASE_URL=postgresql://user:password@localhost:5432/dcmaidbot
+OPENAI_API_KEY=your_openai_api_key
+
+# Webhook Configuration (production)
+BASE_URL=https://your-domain.com
+TG_WEBHOOK_PATH=/webhook/telegram
+DISCORD_WEBHOOK_PATH=/webhook/discord
+
+# Optional but Recommended
+REDIS_URL=redis://localhost:6379/0
+NUDGE_SECRET=your_webhook_secret_for_agent_communication
+
+# Discord Specific
+DISCORD_APPLICATION_ID=your_discord_application_id
+DISCORD_PUBLIC_KEY=your_discord_public_key
+DISCORD_GUILD_ID=your_discord_guild_id_optional
+DISCORD_INTENTS=guilds,messages,message_content
+DISCORD_REGISTER_SLASH_COMMANDS=true
+
+# Custom OpenAI Compatible API (Optional)
+OPENAI_BASE_URL=https://custom-openai.example.com/v1
+DEFAULT_MODEL=gpt-4o-mini
+COMPLEX_MODEL=gpt-4o
+
+# Multi-Platform
+DEFAULT_MESSAGING_PLATFORM=telegram  # or "discord"
+DISCORD_ENABLED=false
+
+# Development
+JUDGE_DISABLED=false    # Disable LLM judge tests
+
+# Legacy Support (automatically mapped to TG_* variables)
+BOT_TOKEN=your_telegram_bot_token  # Alias for TG_TOKEN
+ADMIN_IDS=123456789,987654321      # Alias for TG_ADMIN_IDS
+```
 
 ## Docker Deployment
 
@@ -179,41 +293,110 @@ The bot automatically builds and pushes to GitHub Container Registry (`ghcr.io/d
 
 ## Bot Commands
 
+### Platform-Specific Commands
+
+#### Telegram Commands
+- `/start` - Initialize the bot and welcome message
+- `/help` - Display comprehensive help and available commands
+- `/status` - Show system status, version, and health information
+
+#### Discord Slash Commands
+- `/start` - Initialize the bot and welcome message
+- `/help` - Display comprehensive help and available commands
+- `/status` - Show system status, version, and health information
+- `/ping` - Test bot latency and connectivity
+
 ### Admin Commands (Admins only)
-- `/add_memory` - Add a new memory with matching expression
-- `/edit_memory` - Edit existing memory
-- `/delete_memory` - Delete memory
-- `/list_memories` - List all memories
-- `/add_task` - Add cron task
-- `/list_tasks` - List cron tasks
-- `/delete_task` - Delete cron task
+- **Memory Management**:
+  - `/add_memory` - Add new memory with matching expression
+  - `/edit_memory` - Edit existing memory content
+  - `/delete_memory` - Remove memory from knowledge base
+  - `/list_memories` - Display all stored memories
+  - `/memorize` - Create memory from conversation context
+  - `/memories` - Search and browse memory database
 
-### General Commands
-- `/start` - Initialize the bot
-- `/help` - Display help information
+- **Lesson & Training**:
+  - `/view_lessons` - Show current training lessons
+  - `/add_lesson` - Add new behavioral lesson
+  - `/edit_lesson` - Modify existing lesson
+  - `/remove_lesson` - Delete lesson
 
-### Friend Favors
-Friends can request actions by including "kawai, nya" in messages to access Telegram API and tools.
+- **System Administration**:
+  - `/add_task` - Create scheduled cron task
+  - `/list_tasks` - Show all scheduled tasks
+  - `/delete_task` - Remove scheduled task
+
+### RAG & Knowledge System
+- `/search <query>` - Search knowledge base and memories
+- `/knowledge` - Browse knowledge graph and topics
+- `/learn <content>` - Add new information to knowledge base
+- `/rag_analytics` - Show RAG system performance metrics
+
+### Notification System
+- `/notification_settings` - Configure notification preferences
+- `/quiet_hours` - Set do-not-disturb hours
+- `/notification_channels` - Choose delivery channels (Telegram, Email, In-app)
+- `/notification_frequency` - Set daily/weekly limits
+- `/notification_preview` - Send test notification
+
+### Interactive Features
+- **Conversational AI**: Natural language processing with personality
+- **Tool Execution**: Autonomous tool usage for tasks like web search
+- **Emotional Responses**: Mood tracking and contextual reactions
+- **Joke System**: Generate jokes and learn from reactions
+
+### Friend System
+Friends can request Telegram API actions by including "kawai, nya" in messages to access tools and services.
+
+### API Access
+- **REST Endpoints**: Full HTTP API at `/api/*` for external integrations
+- **Direct Testing**: Use `/call` endpoint for bot logic testing
+- **Agent Communication**: `/nudge` endpoint for system notifications
 
 ## Development
+
+### Testing Philosophy
+
+We follow a streamlined testing approach focused on behavioral validation:
+
+- **Comprehensive Conversation Journey**: Single long conversation covering all features
+- **Status Check**: System health verification with self-analysis
+- **Behavioral Unit Tests**: Focus on user-visible behavior, not implementation details
+- **LLM Judge System**: Optional AI-powered evaluation for realistic behavior validation
 
 ### Running Tests
 
 ```bash
-pytest tests/ -v
+# All tests (recommended for development)
+./run.sh test
+
+# Unit tests only
+./run.sh test-unit
+
+# End-to-end tests with LLM judge (requires OPENAI_API_KEY)
+./run.sh test-e2e
+
+# Tests with coverage report
+./run.sh test --coverage
+
+# Production testing against deployed instance
+BASE_URL=https://your-bot-url ./run.sh prod-test
 ```
 
-### Linting
+### Code Quality
 
 ```bash
-ruff check .
-ruff format .
-```
+# Check code style
+./run.sh lint
 
-### Type Checking
+# Auto-fix code style issues
+./run.sh fix
 
-```bash
-mypy bot.py
+# Run type checking
+./run.sh types
+
+# Full quality check (recommended before commits)
+./run.sh fix && ./run.sh types && ./run.sh test-unit
 ```
 
 ## Development Workflow

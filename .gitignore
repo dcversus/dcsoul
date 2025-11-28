@@ -1,41 +1,111 @@
-# Environment variables
-.env
-
-# Python cache files
 __pycache__/
-*.py[cod]
-*$py.class
+*.pyc
+*.pyo
+*.pyd
+.Python
+.mypy_cache/
+build/
+test_results/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.pytest_cache/
+.ruff_cache/
 
-# Virtual environment
-venv/
-env/
-ENV/
+# Database - PostgreSQL only (no local files)
+# SQLite databases for local development and testing
+*.db
+*.sqlite
+*.sqlite3
+
+# Coverage
+.coverage
+coverage.xml
+htmlcov/
 
 # Logs
-logs/
 *.log
 
-# IDE files
-.idea/
+# Environment
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
 .vscode/
+.idea/
 *.swp
 *.swo
 
-# Vercel
-.vercel
-.venv
+# Virtual environments
+venv/
+env/
 
-# Storage
+# Local files
+version.txt
+
+# Docker-specific exclusions
+.gitmodules
+
+# Additional environment files
+.env.local
+.env.*.local
+.env.test
+
+# Storage and temporary
 storage/
+tmp/
+.cache/
 
-# Pyrogram session files (security-sensitive)
-tests/*.session
-tests/*.session-journal
+# Node modules (if any)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Backup files
+*.bak
+*.backup
+*.tmp
+
+# Additional Python
+*$py.class
+*.so
+downloads/
+pip-wheel-metadata/
+share/python-wheels/
+.tox/
+.nox/
 *.session
-*.session-journal
 
-# SQLite databases (should never be in version control)
-*.db
-*.db-journal
-*.sqlite
-*.sqlite3
+# Additional OS
+.AppleDouble
+.LSOverride
+
+# Windows
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+# Version control for GitHub workflow
+.github/workflows/
+
+# Domik webapp files (keep index.html, ignore generated/updated files)
+/static/domik/*
+!/static/domik/index.html

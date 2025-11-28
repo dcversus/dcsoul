@@ -6,17 +6,17 @@ Create Date: 2025-10-28 11:11:21.836250
 
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "4cc559142096"
-down_revision: Union[str, Sequence[str], None] = "36d7ed86833d"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str = "36d7ed86833d"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def upgrade() -> None:

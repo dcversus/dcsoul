@@ -14,17 +14,19 @@ This migration:
 4. Old memories_old table can be dropped manually after verification
 """
 
-from typing import Sequence, Union
+from contextlib import suppress
+from typing import Optional
+
+import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 from alembic import op
-import sqlalchemy as sa
-
 
 # revision identifiers, used by Alembic.
 revision: str = "a1197e0dd7ca"
-down_revision: Union[str, Sequence[str], None] = "9f1427b123f3"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str = "9f1427b123f3"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def column_exists(table_name: str, column_name: str) -> bool:
@@ -57,10 +59,8 @@ def upgrade() -> None:
     op.drop_table("memory_category_association")
 
     # Drop memory_links table (will recreate later)
-    try:
+    with suppress(Exception):
         op.drop_table("memory_links")
-    except Exception:
-        pass  # Table might not exist
 
     # Step 2: Drop indexes on memories table before renaming
     # This is necessary because renaming the table doesn't rename the indexes
@@ -72,8 +72,6 @@ def upgrade() -> None:
 
     # Step 3: Create new memories table with PRP-005 structure
     # Including VAD emotions and Zettelkasten attributes
-    from sqlalchemy.dialects import postgresql
-
     op.create_table(
         "memories",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -124,10 +122,16 @@ def upgrade() -> None:
 
     # Create indexes
     op.create_index(
-        op.f("ix_memories_importance"), "memories", ["importance"], unique=False
+        op.f("ix_memories_importance"),
+        "memories",
+        ["importance"],
+        unique=False,
     )
     op.create_index(
-        op.f("ix_memories_created_at"), "memories", ["created_at"], unique=False
+        op.f("ix_memories_created_at"),
+        "memories",
+        ["created_at"],
+        unique=False,
     )
 
     # Step 4: Recreate memory_category_association
@@ -156,7 +160,10 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["to_memory_id"], ["memories.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
-            "from_memory_id", "to_memory_id", "link_type", name="unique_memory_link"
+            "from_memory_id",
+            "to_memory_id",
+            "link_type",
+            name="unique_memory_link",
         ),
     )
 
@@ -182,5 +189,5 @@ def downgrade() -> None:
     """Downgrade not supported - would lose data structure."""
     raise NotImplementedError(
         "Downgrade not supported for this migration. "
-        "Keep memories_old table if you need to rollback."
+        "Keep memories_old table if you need to rollback.",
     )

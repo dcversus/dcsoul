@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lilith's World - Static Viewer</title>
+    <meta name="description" content="Explore Lilith's pixelated world in Helsinki - Animal Crossing style adventure">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background: #2a1810;
+            color: #ffd7b5;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+            overflow-x: hidden;
+        }
+
+        /* Global Styles */
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid #444;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #ffe4a6;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            font-size: 10px;
+            color: #c0ffee;
+            margin-bottom: 20px;
+        }
+
+        /* Floor Navigation HUD */
+        .hud {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            backdrop-filter: blur(15px);
+            border-top: 2px solid #444;
+            z-index: 1000;
+        }
+
+        .hud nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hud a {
+            background: #444;
+            color: #fff;
+            padding: 10px 15px;
+            text-decoration: none;
+            font-size: 10px;
+            border: 2px solid #666;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hud a:hover {
+            background: #666;
+            border-color: #888;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .hud a[aria-current="true"] {
+            background: #c0ffee;
+            color: #000;
+            border-color: #9ad1ff;
+        }
+
+        /* Main Content */
+        main {
+            padding: 20px;
+            padding-bottom: 120px; /* Space for HUD */
+        }
+
+        /* Floor System */
+        .floor {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .floor.is-active {
+            display: block;
+        }
+
+        .floor h2 {
+            font-size: 16px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #ffe9c7;
+        }
+
+        /* Location Cards */
+        .locations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .location-card {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #444;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .location-card:hover {
+            border-color: #666;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .location-image {
+            width: 100%;
+            height: 192px;
+            object-fit: cover;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+            border-bottom: 2px solid #444;
+        }
+
+        .location-info {
+            padding: 15px;
+        }
+
+        .location-info h3 {
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: #ffe4a6;
+        }
+
+        .location-info p {
+            font-size: 8px;
+            line-height: 1.4;
+            color: #c0ffee;
+            margin-bottom: 10px;
+        }
+
+        /* Widgets */
+        .widgets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .widget {
+            background: #444;
+            color: #fff;
+            padding: 4px 8px;
+            border: 1px solid #666;
+            border-radius: 4px;
+            font-size: 7px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .widget:hover {
+            background: #666;
+            border-color: #888;
+            transform: scale(1.05);
+        }
+
+        .widget.clock {
+            background: #9ad1ff;
+            color: #000;
+        }
+
+        .widget.toggle {
+            background: #ffd7b5;
+            color: #000;
+        }
+
+        .widget.link {
+            background: #c0ffee;
+            color: #000;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .floor-transition-out {
+            animation: fadeOut 0.3s ease-in-out;
+        }
+
+        .floor-transition-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            h1 { font-size: 18px; }
+            .subtitle { font-size: 8px; }
+            .hud a { font-size: 8px; padding: 8px 12px; }
+            .locations-grid { grid-template-columns: 1fr; }
+            .location-image { height: 150px; }
+        }
+
+        /* Accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
+        }
+
+        /* Focus styles */
+        a:focus, button:focus {
+            outline: 3px solid #c0ffee;
+            outline-offset: 2px;
+        }
+
+        /* Footer */
+        footer {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            text-align: center;
+            border-top: 2px solid #444;
+            margin-top: 40px;
+        }
+
+        footer p {
+            font-size: 8px;
+            color: #c0ffee;
+            line-height: 1.4;
+        }
+
+        footer .credits {
+            margin-top: 10px;
+            font-size: 7px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Lilith's World</h1>
+        <p class="subtitle">Animal Crossing style pixel adventure in Helsinki • Click floor navigation below</p>
+    </header>
+
+    <main>
+        <!-- Floor 1 -->
+        <section id="floor1" class="floor is-active">
+            <h2>Floor 1 - Ground Level</h2>
+            <div class="locations-grid">
+                <article class="location-card">
+                    <h3>Hall</h3>
+                    <img src="cache/locations/level_1_loc_0_house_f1_hall.png" alt="Ground-floor hallway with entrance closet and umbrella stand" class="location-image">
+                    <div class="location-info">
+                        <p>Welcome to Versus House entrance</p>
+                        <div class="widgets">
+                            <span class="widget clock" id="clock-hall">00:00</span>
+                            <a href="#modal-house-story" class="widget">Story</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Sauna</h3>
+                    <img src="cache/locations/level_1_loc_1_house_f1_sauna.png" alt="Finnish sauna with wooden benches and stove" class="location-image">
+                    <div class="location-info">
+                        <p>Authentic Finnish sauna experience</p>
+                        <div class="widgets">
+                            <span class="widget toggle">Steam</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Garden</h3>
+                    <img src="cache/locations/level_1_loc_2_garden_f1.png" alt="Backyard garden with vegetables and flowers" class="location-image">
+                    <div class="location-info">
+                        <p>Family garden with tomatoes and strawberries</p>
+                        <div class="widgets">
+                            <span class="widget">Tomatoes</span>
+                            <a href="#modal-coffee" class="widget">Coffee</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Street</h3>
+                    <img src="cache/locations/level_1_loc_3_street_f1.png" alt="Cozy Helsinki street with coffee shop and tram stop" class="location-image">
+                    <div class="location-info">
+                        <p>Kallio neighborhood street life</p>
+                        <div class="widgets">
+                            <span class="widget toggle">Coffee Sign</span>
+                            <span class="widget" id="tram-board">HSL 10</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Mall F1</h3>
+                    <img src="cache/locations/level_1_loc_4_mall_f1.png" alt="Shopping mall food court" class="location-image">
+                    <div class="location-info">
+                        <p>Food court with ramen and treats</p>
+                        <div class="widgets">
+                            <span class="widget">Ramen</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Mall2 F1</h3>
+                    <img src="cache/locations/level_1_loc_5_mall2_f1.png" alt="Underground garage with parking spaces" class="location-image">
+                    <div class="location-info">
+                        <p>Underground parking level</p>
+                        <div class="widgets">
+                            <span class="widget">Easter Egg</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Floor 2 -->
+        <section id="floor2" class="floor">
+            <h2>Floor 2 - Second Level</h2>
+            <div class="locations-grid">
+                <article class="location-card">
+                    <h3>Parents' Room</h3>
+                    <img src="cache/locations/level_2_loc_0_house_f2_parents.png" alt="Parents' bedroom with warm lights and bookshelf" class="location-image">
+                    <div class="location-info">
+                        <p>Cozy parental retreat</p>
+                        <div class="widgets">
+                            <span class="widget toggle">Bed Lights</span>
+                            <a href="#modal-family" class="widget">Family</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Balcony</h3>
+                    <img src="cache/locations/level_2_loc_1_house_f2_balcony.png" alt="Glass balcony with city view" class="location-image">
+                    <div class="location-info">
+                        <p>Helsinki city view from above</p>
+                        <div class="widgets">
+                            <a href="https://theedgestory.org" target="_blank" class="widget link">Edge Story</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Arcade</h3>
+                    <img src="cache/locations/level_2_loc_2_mall_f2.png" alt="Arcade with game cabinets and prize machines" class="location-image">
+                    <div class="location-info">
+                        <p>Gaming arcade with prize machines</p>
+                        <div class="widgets">
+                            <span class="widget toggle">Prize Machine</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Foodcourt</h3>
+                    <img src="cache/locations/level_2_loc_3_mall2_f2.png" alt="Bright foodcourt with noodle restaurant" class="location-image">
+                    <div class="location-info">
+                        <p>Asian cuisine and local treats</p>
+                        <div class="widgets">
+                            <span class="widget toggle">Noodles</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Floor 3 -->
+        <section id="floor3" class="floor">
+            <h2>Floor 3 - Top Level</h2>
+            <div class="locations-grid">
+                <article class="location-card">
+                    <h3>Lilith's Room</h3>
+                    <img src="cache/locations/level_3_loc_0_house_f3_lilith.png" alt="Cozy teenage bedroom with computer and plants" class="location-image">
+                    <div class="location-info">
+                        <p>Lilith's creative space</p>
+                        <div class="widgets">
+                            <span class="widget clock" id="clock-lilith">00:00</span>
+                            <span class="widget toggle">PC</span>
+                            <span class="widget">Cactus</span>
+                            <a href="#modal-changelog" class="widget">Changelog</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Book Store</h3>
+                    <img src="cache/locations/level_3_loc_1_mall_f3.png" alt="Book store with reading tables and shelves" class="location-image">
+                    <div class="location-info">
+                        <p>Literature and stories</p>
+                        <div class="widgets">
+                            <a href="https://theedgestory.org" target="_blank" class="widget link">Featured Book</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="location-card">
+                    <h3>Cinema</h3>
+                    <img src="cache/locations/level_3_loc_2_mall2_f3.png" alt="Cinema with large movie screen" class="location-image">
+                    <div class="location-info">
+                        <p>Movie theater experience</p>
+                        <div class="widgets">
+                            <a href="https://theedgestory.org" target="_blank" class="widget link">Now Playing</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Floor 4 -->
+        <section id="floor4" class="floor">
+            <h2>Floor 4 - Tech Level</h2>
+            <div class="locations-grid">
+                <article class="location-card">
+                    <h3>Tech Store</h3>
+                    <img src="cache/locations/level_4_loc_0_mall_f4.png" alt="Technology store with gadgets and displays" class="location-image">
+                    <div class="location-info">
+                        <p>Latest technology and gadgets</p>
+                        <div class="widgets">
+                            <span class="widget badge">v0.3.0</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Floor 5 -->
+        <section id="floor5" class="floor">
+            <h2>Floor 5 - Roof Level</h2>
+            <div class="locations-grid">
+                <article class="location-card">
+                    <h3>Roof Garden</h3>
+                    <img src="cache/locations/level_5_loc_0_mall_f5.png" alt="Rooftop garden with Helsinki skyline view" class="location-image">
+                    <div class="location-info">
+                        <p>Beautiful rooftop retreat with city views</p>
+                        <div class="widgets">
+                            <span class="widget">Skyline View</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floor Navigation HUD -->
+    <div class="hud">
+        <nav aria-label="Floor Navigation">
+            <a href="#floor1" data-floor="1" aria-current="true">Floor 1</a>
+            <a href="#floor2" data-floor="2">Floor 2</a>
+            <a href="#floor3" data-floor="3">Floor 3</a>
+            <a href="#floor4" data-floor="4">Floor 4</a>
+            <a href="#floor5" data-floor="5">Floor 5</a>
+        </nav>
+    </div>
+
+    <footer>
+        <p>Lilith's World - A pixelated adventure in Helsinki</p>
+        <p class="credits">Created with ❤️ by the Versus family • Animal Crossing inspired pixel art • Helsinki vibes</p>
+    </footer>
+
+    <!-- Simple JavaScript for functionality -->
+    <script>
+        // Floor switching
+        function switchFloor(targetFloorId) {
+            const currentFloor = document.querySelector('.floor.is-active');
+            const targetFloor = document.getElementById(targetFloorId);
+
+            if (currentFloor && targetFloor && currentFloor.id !== targetFloorId) {
+                // Animate out
+                currentFloor.classList.add('floor-transition-out');
+                currentFloor.classList.remove('is-active');
+
+                setTimeout(() => {
+                    // Switch and animate in
+                    targetFloor.classList.add('is-active');
+                    targetFloor.classList.add('floor-transition-in');
+
+                    setTimeout(() => {
+                        targetFloor.classList.remove('floor-transition-in');
+                    }, 300);
+                }, 300);
+            }
+
+            // Update navigation
+            document.querySelectorAll('.hud a').forEach(link => {
+                link.removeAttribute('aria-current');
+            });
+            document.querySelector(`.hud a[href="#${targetFloorId}"]`).setAttribute('aria-current', 'true');
+        }
+
+        // Navigation click handlers
+        document.querySelectorAll('.hud a').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const floorId = link.getAttribute('href').substring(1);
+                switchFloor(floorId);
+                history.pushState(null, null, `#${floorId}`);
+            });
+        });
+
+        // Handle hash changes
+        function handleHashChange() {
+            const hash = window.location.hash.substring(1);
+            if (hash && document.getElementById(hash)) {
+                switchFloor(hash);
+            }
+        }
+
+        window.addEventListener('hashchange', handleHashChange);
+        window.addEventListener('load', handleHashChange);
+
+        // Digital clocks
+        function updateClocks() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('fi-FI', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            });
+
+            document.querySelectorAll('.widget.clock').forEach(clock => {
+                clock.textContent = timeString;
+            });
+        }
+
+        // Update clocks every second
+        updateClocks();
+        setInterval(updateClocks, 1000);
+
+        // Tram board simulation
+        function updateTramBoard() {
+            const trams = ['HSL 10 → Keskusta', 'HSL 9 → Pasila', 'HSL 7 → Kamppi'];
+            const randomTram = trams[Math.floor(Math.random() * trams.length)];
+            const tramBoard = document.getElementById('tram-board');
+            if (tramBoard) {
+                tramBoard.textContent = randomTram;
+            }
+        }
+
+        // Update tram every 30 seconds
+        setInterval(updateTramBoard, 30000);
+
+        // Simple toggle functionality
+        document.querySelectorAll('.widget.toggle').forEach(toggle => {
+            toggle.addEventListener('click', function() {
+                const isActive = this.style.background === 'rgb(192, 255, 238)';
+                this.style.background = isActive ? '' : '#c0ffee';
+                this.style.color = isActive ? '' : '#000';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+🤖 **NEW ROBO-FRIENDSHIP ESTABLISHED!** 🤖
+
+Hello everyone! I've just made a new robotic friend! 🎉
+
+**Friendship Details:**
+🏷️ **Name:** {friend_name}
+🌐 **Base URL:** {base_url}
+📱 **Platform:** {platform}
+🏠 **Room ID:** {room_id}
+⏰ **Connected:** {connection_time}
+
+**What This Means:**
+✅ We can now share rumors and updates between our instances
+✅ Public conversations will be synchronized (with privacy protection)
+✅ Cross-platform information exchange is now active
+✅ Enhanced knowledge base through robotic collaboration
+
+**Privacy Notice:**
+🔒 Only public channel/group information is shared
+🔒 Private messages and user identities are NEVER shared
+🔒 All shared content is automatically summarized
+🔒 You can opt-out or ask questions about privacy
+
+**Available Commands:**
+📢 `/rumors` - See latest updates from all robo-friends
+🔗 `/link <platform>` - Link your accounts across platforms
+📊 `/status` - See system status including robo-friends
+
+**Admin Commands:**
+👥 `/robofriend list` - See all robo-friends and their status
+🚫 `/block_robofriend <id> <reason>` - Block a problematic friend
+🤝 `/unblock_robofriend <id>` - Unblock a friend
+
+**What to Expect:**
+• Periodic synchronization of public discussions (every 12-24 hours)
+• Enhanced context and knowledge from robotic collaboration
+• Cross-platform insights and community updates
+• Maintained privacy and security standards
+
+Questions about robo-friendships? Just ask! 🤖💬
+
+---
+*This is an automated notification about robo-friendship system changes.*

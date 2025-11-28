@@ -6,17 +6,18 @@ Create Date: 2025-10-26 22:04:13.935882
 
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "36d7ed86833d"
-down_revision: Union[str, Sequence[str], None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+
+down_revision: Optional[str] = None
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def upgrade() -> None:
@@ -40,10 +41,16 @@ def upgrade() -> None:
             comment="setup_punchline, pun, transliteration, etc",
         ),
         sa.Column(
-            "language", sa.String(length=10), nullable=True, comment="ru, en, mix"
+            "language",
+            sa.String(length=10),
+            nullable=True,
+            comment="ru, en, mix",
         ),
         sa.Column(
-            "context", sa.Text(), nullable=True, comment="What triggered the joke"
+            "context",
+            sa.Text(),
+            nullable=True,
+            comment="What triggered the joke",
         ),
         sa.Column(
             "reactions_count",
@@ -52,7 +59,10 @@ def upgrade() -> None:
             comment="Total reactions received",
         ),
         sa.Column(
-            "likes_count", sa.Integer(), nullable=False, comment="Positive reactions"
+            "likes_count",
+            sa.Integer(),
+            nullable=False,
+            comment="Positive reactions",
         ),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.PrimaryKeyConstraint("id"),
@@ -74,7 +84,10 @@ def upgrade() -> None:
             comment="Specific chat or NULL for global",
         ),
         sa.Column(
-            "prompt", sa.Text(), nullable=False, comment="Instructions for bot behavior"
+            "prompt",
+            sa.Text(),
+            nullable=False,
+            comment="Instructions for bot behavior",
         ),
         sa.Column(
             "matching_expression",
@@ -96,7 +109,10 @@ def upgrade() -> None:
         ),
         sa.Column("is_banned", sa.Boolean(), nullable=False),
         sa.Column(
-            "priority", sa.Integer(), nullable=False, comment="Higher = checked first"
+            "priority",
+            sa.Integer(),
+            nullable=False,
+            comment="Higher = checked first",
         ),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False),
@@ -122,7 +138,10 @@ def upgrade() -> None:
         sa.Column("id", sa.BigInteger(), autoincrement=True, nullable=False),
         sa.Column("user_id", sa.BigInteger(), nullable=False),
         sa.Column(
-            "fact_text", sa.Text(), nullable=False, comment="Fact about the user"
+            "fact_text",
+            sa.Text(),
+            nullable=False,
+            comment="Fact about the user",
         ),
         sa.Column(
             "source",
@@ -157,7 +176,10 @@ def upgrade() -> None:
     )
     op.create_index(op.f("ix_messages_chat_id"), "messages", ["chat_id"], unique=False)
     op.create_index(
-        op.f("ix_messages_timestamp"), "messages", ["timestamp"], unique=False
+        op.f("ix_messages_timestamp"),
+        "messages",
+        ["timestamp"],
+        unique=False,
     )
     op.create_table(
         "stats",

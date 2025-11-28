@@ -1,0 +1,53 @@
+🚫 **ROBO-FRIENDSHIP TERMINATED** 🚫
+
+Important update about our robotic connections!
+
+**Friendship Ended:**
+🏷️ **Name:** {friend_name}
+🌐 **Base URL:** {base_url}
+📱 **Platform:** {platform}
+⏰ **Terminated:** {termination_time}
+📝 **Reason:** {reason}
+
+**What Happened:**
+❌ The robo-friendship connection has been terminated
+❌ No more rumors will be exchanged with this instance
+❌ Synchronization with this bot is now stopped
+❌ All shared data from this friend will be cleaned up
+
+**Privacy Assurance:**
+🔒 All previously shared information remains private
+🔒 No data will be shared with this terminated friend
+🔒 User privacy and security continue to be protected
+🔒 This action does not affect your personal data
+
+**Current Status:**
+🤖 **Active Robo-Friends:** {remaining_friends}
+📢 **Total Rumors Shared:** {total_rumors}
+📊 **System Health:** {system_health}
+
+**What's Still Working:**
+✅ All other robo-friendships continue normally
+✅ Public information sharing with active friends
+✅ Cross-platform account linking remains available
+✅ Privacy and security protections remain in place
+
+**Questions or Concerns:**
+• Want to know why this friendship ended? Ask an admin!
+• Concerned about privacy? Your data is safe and private.
+• Want to re-establish this connection? An admin can review.
+
+**Available Commands:**
+📢 `/rumors` - See updates from remaining robo-friends
+📊 `/status` - Check current system status
+🔗 `/link <platform>` - Manage your account connections
+
+**Admin Actions:**
+🤝 `/robofriend <url> <name>` - Add new robo-friends
+👥 `/robofriend list` - Review all current connections
+📈 Monitor system health and friendship quality
+
+Your privacy and security remain our top priority! 🛡️✨
+
+---
+*This is an automated notification about robo-friendship system changes.*

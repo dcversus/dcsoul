@@ -9,17 +9,20 @@ attributes to Memory model. Based on PRP-005 research: A-MEM
 (NeurIPS 2025), VAD Model, Knowledge Graphs.
 """
 
-from typing import Sequence, Union
+from contextlib import suppress
+from typing import Optional
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 # revision identifiers, used by Alembic.
 revision: str = "d22372cca607"
-down_revision: Union[str, None] = "44578e522386"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+
+down_revision: str = "44578e522386"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def column_exists(table_name: str, column_name: str) -> bool:
@@ -40,7 +43,6 @@ def index_exists(table_name: str, index_name: str) -> bool:
 
 def upgrade() -> None:
     """Add VAD emotions, Zettelkasten attributes, and MemoryLink table."""
-
     # Check if tables exist, create them if not
     # (handles case where previous migration was empty)
     conn = op.get_bind()
@@ -69,7 +71,10 @@ def upgrade() -> None:
             sa.PrimaryKeyConstraint("id"),
         )
         op.create_index(
-            op.f("ix_memories_importance"), "memories", ["importance"], unique=False
+            op.f("ix_memories_importance"),
+            "memories",
+            ["importance"],
+            unique=False,
         )
 
     # Create categories table if it doesn't exist
@@ -91,7 +96,9 @@ def upgrade() -> None:
             sa.Column("memory_id", sa.Integer(), nullable=False),
             sa.Column("category_id", sa.Integer(), nullable=False),
             sa.ForeignKeyConstraint(
-                ["category_id"], ["categories.id"], ondelete="CASCADE"
+                ["category_id"],
+                ["categories.id"],
+                ondelete="CASCADE",
             ),
             sa.ForeignKeyConstraint(["memory_id"], ["memories.id"], ondelete="CASCADE"),
             sa.PrimaryKeyConstraint("memory_id", "category_id"),
@@ -100,19 +107,23 @@ def upgrade() -> None:
     # Add VAD (Valence-Arousal-Dominance) emotion fields to memories table
     if not column_exists("memories", "emotion_valence"):
         op.add_column(
-            "memories", sa.Column("emotion_valence", sa.Float(), nullable=True)
+            "memories",
+            sa.Column("emotion_valence", sa.Float(), nullable=True),
         )
     if not column_exists("memories", "emotion_arousal"):
         op.add_column(
-            "memories", sa.Column("emotion_arousal", sa.Float(), nullable=True)
+            "memories",
+            sa.Column("emotion_arousal", sa.Float(), nullable=True),
         )
     if not column_exists("memories", "emotion_dominance"):
         op.add_column(
-            "memories", sa.Column("emotion_dominance", sa.Float(), nullable=True)
+            "memories",
+            sa.Column("emotion_dominance", sa.Float(), nullable=True),
         )
     if not column_exists("memories", "emotion_label"):
         op.add_column(
-            "memories", sa.Column("emotion_label", sa.String(length=50), nullable=True)
+            "memories",
+            sa.Column("emotion_label", sa.String(length=50), nullable=True),
         )
 
     # Add Zettelkasten attributes to memories table
@@ -143,43 +154,56 @@ def upgrade() -> None:
             op.add_column(
                 "memories",
                 sa.Column(
-                    "evolution_triggers", postgresql.ARRAY(sa.Integer()), nullable=True
+                    "evolution_triggers",
+                    postgresql.ARRAY(sa.Integer()),
+                    nullable=True,
                 ),
             )
         except Exception:
             op.add_column(
-                "memories", sa.Column("evolution_triggers", sa.Text(), nullable=True)
+                "memories",
+                sa.Column("evolution_triggers", sa.Text(), nullable=True),
             )
 
     if not column_exists("memories", "context_temporal"):
         op.add_column(
-            "memories", sa.Column("context_temporal", sa.Text(), nullable=True)
+            "memories",
+            sa.Column("context_temporal", sa.Text(), nullable=True),
         )
     if not column_exists("memories", "context_situational"):
         op.add_column(
-            "memories", sa.Column("context_situational", sa.Text(), nullable=True)
+            "memories",
+            sa.Column("context_situational", sa.Text(), nullable=True),
         )
 
     # Add index on created_at for temporal queries
     if not index_exists("memories", "ix_memories_created_at"):
         op.create_index(
-            op.f("ix_memories_created_at"), "memories", ["created_at"], unique=False
+            op.f("ix_memories_created_at"),
+            "memories",
+            ["created_at"],
+            unique=False,
         )
 
     # Enhance categories table with domain-based hierarchy
     if not column_exists("categories", "domain"):
         op.add_column(
-            "categories", sa.Column("domain", sa.String(length=50), nullable=True)
+            "categories",
+            sa.Column("domain", sa.String(length=50), nullable=True),
         )
     if not column_exists("categories", "full_path"):
         op.add_column(
-            "categories", sa.Column("full_path", sa.String(length=200), nullable=True)
+            "categories",
+            sa.Column("full_path", sa.String(length=200), nullable=True),
         )
     if not column_exists("categories", "importance_range_min"):
         op.add_column(
             "categories",
             sa.Column(
-                "importance_range_min", sa.Integer(), nullable=True, server_default="0"
+                "importance_range_min",
+                sa.Integer(),
+                nullable=True,
+                server_default="0",
             ),
         )
     if not column_exists("categories", "importance_range_max"):
@@ -198,17 +222,27 @@ def upgrade() -> None:
     # Add foreign key for category hierarchy (skip for SQLite)
     if conn.dialect.name != "sqlite":
         op.create_foreign_key(
-            "fk_categories_parent", "categories", "categories", ["parent_id"], ["id"]
+            "fk_categories_parent",
+            "categories",
+            "categories",
+            ["parent_id"],
+            ["id"],
         )
 
     # Create indexes on new category fields
     if not index_exists("categories", "ix_categories_name"):
         op.create_index(
-            op.f("ix_categories_name"), "categories", ["name"], unique=False
+            op.f("ix_categories_name"),
+            "categories",
+            ["name"],
+            unique=False,
         )
     if not index_exists("categories", "ix_categories_domain"):
         op.create_index(
-            op.f("ix_categories_domain"), "categories", ["domain"], unique=False
+            op.f("ix_categories_domain"),
+            "categories",
+            ["domain"],
+            unique=False,
         )
 
     # Update existing categories to have domain and full_path
@@ -226,12 +260,12 @@ def upgrade() -> None:
         op.alter_column("categories", "full_path", nullable=False)
 
     # Add unique constraint on full_path (skip if exists)
-    try:
+    with suppress(Exception):
         op.create_unique_constraint(
-            "uq_categories_full_path", "categories", ["full_path"]
+            "uq_categories_full_path",
+            "categories",
+            ["full_path"],
         )
-    except Exception:
-        pass  # Constraint already exists
 
     # Update CASCADE behavior for memory_category_association
     # Drop and recreate with CASCADE
@@ -266,7 +300,10 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
-            "from_memory_id", "to_memory_id", "link_type", name="unique_memory_link"
+            "from_memory_id",
+            "to_memory_id",
+            "link_type",
+            name="unique_memory_link",
         ),
     )
 
@@ -289,7 +326,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Remove VAD emotions, Zettelkasten attributes, and MemoryLink table."""
-
     # Drop memory_links table
     op.drop_index(op.f("ix_memory_links_to_memory_id"), table_name="memory_links")
     op.drop_index(op.f("ix_memory_links_from_memory_id"), table_name="memory_links")

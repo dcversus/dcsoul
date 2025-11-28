@@ -6,17 +6,17 @@ Create Date: 2025-10-29 14:25:37.575962
 
 """
 
-from typing import Sequence, Union
+from typing import Optional
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "9f1427b123f3"
-down_revision: Union[str, Sequence[str], None] = "d22372cca607"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str = "d22372cca607"
+branch_labels: Optional[str] = None
+depends_on: Optional[str] = None
 
 
 def column_exists(table_name: str, column_name: str) -> bool:
@@ -32,7 +32,8 @@ def upgrade() -> None:
     # Add created_by to memory_links if not exists
     if not column_exists("memory_links", "created_by"):
         op.add_column(
-            "memory_links", sa.Column("created_by", sa.BigInteger(), nullable=True)
+            "memory_links",
+            sa.Column("created_by", sa.BigInteger(), nullable=True),
         )
 
 
