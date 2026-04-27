@@ -29,7 +29,7 @@ aioredis>=2.0.0
 apscheduler>=3.10.0
 
 # E2E Testing with User Client (PRP-013)
-pyrogram[fast]>=2.0.0
+pyrogram[fast]>=2.0.106
 tgcrypto>=1.2.0
 
 # Web Search (PRP-005)
